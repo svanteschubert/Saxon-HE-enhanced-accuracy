@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sample invoice for the example "3 screws for 1 euro". All parties, addresses and identifiers are invented. -->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2026</cbc:CustomizationID>
+  <cbc:ID>WL-2026-0042</cbc:ID>
+  <cbc:IssueDate>2026-12-01</cbc:IssueDate>
+  <cbc:DueDate>2026-12-31</cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cac:OrderReference>
+    <cbc:ID>RUMPELSTILZCHEN-0815</cbc:ID>
+  </cac:OrderReference>
+  <cac:BuyerAssignedReference>
+    <cbc:BuyerReference>Es-war-einmal-2026</cbc:BuyerReference>
+  </cac:BuyerAssignedReference>
+  <cac:Annotation>
+    <cbc:AnnotationContent>Agreed price: 3 robot screws for EUR 0.01 net, in any size. Delivered on 24 November 2026. The line amounts are the agreed amounts: 1,000,000,000 screws cost EUR 3,333,333.33, and one line carries the remaining cent. This invoice is correct, and BR-CO-32 of EN 16931-1:2026 rejects every line, because the unit price per screw may have only 4 decimals (0.0033).</cbc:AnnotationContent>
+  </cac:Annotation>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="EM">rechnung@wunderland-robotik.example</cbc:EndpointID>
+      <cac:PostalAddress>
+        <cbc:StreetName>Kaninchenbau 1</cbc:StreetName>
+        <cbc:CityName>Wunderland</cbc:CityName>
+        <cbc:PostalZone>00042</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>DE</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>DE424242424</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Alice im Wunderland Robotik GmbH</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="EM">jacob.und.wilhelm@gebrueder-grimm.example</cbc:EndpointID>
+      <cac:PostalAddress>
+        <cbc:StreetName>Knusperhausweg 7</cbc:StreetName>
+        <cbc:CityName>Märchenwald</cbc:CityName>
+        <cbc:PostalZone>00007</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>DE</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>DE181218121</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Gebrüder Grimm Märchenwerkstatt OHG</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>
+    <cbc:PaymentID>WL-2026-0042</cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>DE89370400440532013000</cbc:ID>
+      <cbc:Name>Alice im Wunderland Robotik GmbH</cbc:Name>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  <cac:PaymentTerms>
+    <cbc:Note>Payable within 30 days without deduction. Please don't be late, says the White Rabbit.</cbc:Note>
+  </cac:PaymentTerms>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="EUR">1900000.00</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="EUR">10000000.00</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="EUR">1900000.00</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>19</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">10000000.00</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="EUR">10000000.00</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">11900000.00</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">11900000.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="H87">1000000000</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">3333333.33</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Description>3 for EUR 0.01 net</cbc:Description>
+      <cbc:Name>Robot screw M4 "Mad Hatter"</cbc:Name>
+      <cac:SellersItemIdentification>
+        <cbc:ID>WL-M4</cbc:ID>
+      </cac:SellersItemIdentification>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>19</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="EUR">0.0033</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="H87">1000000000</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">3333333.33</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Description>3 for EUR 0.01 net</cbc:Description>
+      <cbc:Name>Robot screw M5 "March Hare"</cbc:Name>
+      <cac:SellersItemIdentification>
+        <cbc:ID>WL-M5</cbc:ID>
+      </cac:SellersItemIdentification>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>19</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="EUR">0.0033</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="H87">1000000000</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">3333333.34</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Description>3 for EUR 0.01 net</cbc:Description>
+      <cbc:Name>Robot screw M6 "Queen of Hearts"</cbc:Name>
+      <cac:SellersItemIdentification>
+        <cbc:ID>WL-M6</cbc:ID>
+      </cac:SellersItemIdentification>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>19</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="EUR">0.0033</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+</Invoice>
