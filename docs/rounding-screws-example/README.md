@@ -1,6 +1,9 @@
 # 3 screws for 1 euro: the accurate invoice and the valid invoice
 
-Two sample invoices for the rounding problem in EN 16931-1:2026, each as UBL and as CII.
+Two sample invoices for the rounding problem in EN 16931-1, each as UBL and as CII, and each for both editions of the standard:
+
+- [`2017`](2017) for EN 16931-1:2017, the edition that most validators support today.
+- [`2026`](2026) for EN 16931-1:2026. A validator for the 2017 edition normally rejects all of these files, because it does not know the specification identifier or the newer syntax versions.
 
 ## The deal
 
@@ -12,34 +15,51 @@ The price is exact in the invoice: an item net price of 1.00 with an item price 
 
 ## The two invoices
 
-| Invoice | Each line | Net total | Result under EN 16931-1:2026 |
-|---|---:|---:|---|
-| Accurate, but rejected: [UBL](screws_correct-but-rejected_UBL.xml), [CII](screws_correct-but-rejected_CII.xml) | 0.33 | 33.33 | invalid: BR-CO-10, BR-CO-13, BR-S-8 |
-| Valid, but EUR 2.33 short: [UBL](screws_valid-but-short_UBL.xml), [CII](screws_valid-but-short_CII.xml) | 0.31 | 31.00 | valid, no error, no warning |
+| Invoice | Each line | Net total | EN 16931-1:2017 | EN 16931-1:2026 |
+|---|---:|---:|---|---|
+| Accurate, but rejected | 0.33 | 33.33 | invalid: BR-CO-10, in CII also BR-S-08<br>[UBL](2017/screws_correct-but-rejected_UBL.xml), [CII](2017/screws_correct-but-rejected_CII.xml) | invalid: BR-CO-10, BR-CO-13, BR-S-8<br>[UBL](2026/screws_correct-but-rejected_UBL.xml), [CII](2026/screws_correct-but-rejected_CII.xml) |
+| Valid, but EUR 2.33 short | 0.31 | 31.00 | valid, no error, no warning<br>[UBL](2017/screws_valid-but-short_UBL.xml), [CII](2017/screws_valid-but-short_CII.xml) | valid, no error, no warning<br>[UBL](2026/screws_valid-but-short_UBL.xml), [CII](2026/screws_valid-but-short_CII.xml) |
 
 Further results with the same 100 lines:
 
-| Each line | Net total | Result |
-|---:|---:|---|
-| 0.33 | 33.00 | valid, 33 cents short |
-| 0.30 | 30.00 | invalid: BR-CO-32 on every line |
-| 0.35 | 35.00 | valid, EUR 1.67 too much |
-| 67 lines at 0.33, 33 lines at 0.34 | 33.33 | valid |
+| Each line | Net total | EN 16931-1:2017 | EN 16931-1:2026 |
+|---:|---:|---|---|
+| 0.33 | 33.00 | valid, 33 cents short | valid, 33 cents short |
+| 0.35 | 35.00 | valid, EUR 1.67 too much | valid, EUR 1.67 too much |
+| 67 lines at 0.33, 33 lines at 0.34 | 33.33 | valid | valid |
+| 0.30 | 30.00 | valid, EUR 3.33 short | invalid: BR-CO-32 on every line |
+| 0.01 | 1.00 | valid, EUR 32.33 short | invalid: BR-CO-32 on every line |
+| 1.00 | 100.00 | valid, EUR 66.67 too much | invalid: BR-CO-32 on every line |
 
 ## Why the accurate invoice is rejected
 
-Every amount of the accurate invoice is correctly rounded: one screw costs 0.3333…, so each line says 0.33, and 100 screws cost 33.3333…, so the total says 33.33. But the total has to be the sum of the rounded lines, 100 × 0.33 = 33.00, and sums have no tolerance (BR-CO-10).
-
-## Why the short invoice is valid
-
-BR-CO-32 recalculates every line as item net price ÷ item price base quantity × quantity, 1.00 ÷ 3 × 1 = 0.33, and allows a difference of 0.02. So 0.31 passes on every line, and the invoice is EUR 2.33 short.
+Every amount of the accurate invoice is correctly rounded: one screw costs 0.3333…, so each line says 0.33, and 100 screws cost 33.3333…, so the total says 33.33. But in both editions the total has to be the sum of the rounded lines, 100 × 0.33 = 33.00, and this sum has no tolerance (BR-CO-10).
 
 The agreed total of 33.33 is reachable only if 33 of the 100 lines say 0.34, a price nobody agreed on.
 
+## Why the short invoice is valid
+
+- **2017:** no business rule compares the line amount with price times quantity. Any line amount passes, as long as the sums add up.
+- **2026:** the new rule BR-CO-32 recalculates every line as item net price ÷ item price base quantity × quantity, 1.00 ÷ 3 × 1 = 0.33, and allows a difference of 0.02. So 0.31 passes on every line, and the invoice is EUR 2.33 short.
+
+## How the two editions differ in the files
+
+| | [`2017`](2017) | [`2026`](2026) |
+|---|---|---|
+| Specification identifier | `urn:cen.eu:en16931:2017` | `urn:cen.eu:en16931:2026` |
+| UBL | 2.1 | 2.5 |
+| CII | D16B | D25A-1 |
+| Delivery date, 24 November 2026 | actual delivery date | in the invoice note |
+
+Parties, prices, quantities and amounts are the same.
+
 ## How the files were checked
 
-- Against the XML schemas of UBL 2.5 and CII D25A-1: all four files are schema-valid.
-- Against the business rules of EN 16931-1:2026, with the specification identifier `urn:cen.eu:en16931:2026`: the results are in the tables above.
+- Against the XML schemas of the syntax versions above: all eight files are schema-valid.
+- 2017: against the business rules of the [official validation artefacts, release 1.3.17](https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17). The [KoSIT validator configuration of 31 August 2026](https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/tag/v2026-08-31) rejects and accepts the same files.
+- 2026: against the business rules of EN 16931-1:2026.
+
+The results are in the tables above.
 
 ## Invented data
 
