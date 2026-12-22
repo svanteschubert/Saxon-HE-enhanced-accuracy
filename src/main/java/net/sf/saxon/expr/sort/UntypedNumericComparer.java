@@ -28,6 +28,12 @@ public class UntypedNumericComparer implements AtomicComparer {
 
     private ConversionRules rules = ConversionRules.DEFAULT;
 
+    /**
+     * Result of the comparison methods if the untyped value is NaN: then only the operator
+     * "ne" is true. The value is positive because sorting places NaN after other numbers.
+     */
+    private static final int UNORDERED = 2;
+
     private static final long[][] bounds = new long[][] {
             // Initialization syntax chosen to be compatible with C#
             new long[] {1L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L},
@@ -122,6 +128,9 @@ public class UntypedNumericComparer implements AtomicComparer {
         int comp = specVersion >= 40
                 ? quickComparison40(a0, a1, rules)
                 : quickComparison31(a0, a1, rules);
+        if (comp == UNORDERED) {
+            return operator == OperatorSymbol.FNE;
+        }
         return switch (operator) {
             case FEQ -> comp == 0;
             case FLE -> comp <= 0;
@@ -180,7 +189,11 @@ public class UntypedNumericComparer implements AtomicComparer {
                 result = BuiltInAtomicType.DOUBLE.getStringConverter(rules).convertString(cs);
             }
             AtomicValue av = result.asAtomic();
-            return Double.compare(((DoubleValue)av).getDoubleValue(), d1);
+            double d0 = ((DoubleValue)av).getDoubleValue();
+            if (d0 == d1) {
+                return 0; // handles the positive/negative zero case
+            }
+            return Double.isNaN(d0) ? UNORDERED : Double.compare(d0, d1);
         }
 
     }
@@ -216,7 +229,8 @@ public class UntypedNumericComparer implements AtomicComparer {
         boolean plain;
         if (bounds != null) {
             plain = bounds[2] > 0;
-            if (a1 instanceof IntegerValue) {
+            if (a1 instanceof Int64Value) {
+                // Not for BigIntegerValue: longValue() would drop its high-order bits
                 long a1L = a1.longValue();
                 if (bounds[1] < a1L) {
                     return -1;
@@ -244,14 +258,15 @@ public class UntypedNumericComparer implements AtomicComparer {
 
         ConversionResult result;
         synchronized(a0) {
-            result = BuiltInAtomicType.DECIMAL.getStringConverter(rules).convertString(cs);
+            // Unlike the xs:decimal converter, this also accepts scientific notation (1e-1)
+            result = NumericValue.convertUntypedToNumeric(cs, rules);
             if (result instanceof DecimalValue) {
                 return ((DecimalValue) result).getDecimalValue().compareTo(a1.getDecimalValue());
             }
-            // if it can't be converted to decimal, try double
-            result = BuiltInAtomicType.DOUBLE.getStringConverter(rules).convertString(cs);
+            // it can't be converted to decimal, so it is a double or an error
             DoubleValue av = (DoubleValue)result.asAtomic();
-            return av.transitiveCompareTo(a1);
+            // NaN has no decimal value
+            return av.isNaN() ? UNORDERED : av.transitiveCompareTo(a1);
         }
 
 

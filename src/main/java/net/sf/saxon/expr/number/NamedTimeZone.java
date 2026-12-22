@@ -477,7 +477,7 @@ public class NamedTimeZone {
 
     @CSharpReplaceBody(code="return zone.inDaylightTime(secondsSinceEpoch);")
     private static boolean inDaylightTime(ZoneId zone, long secondsSinceEpoch) {
-        return zone.getRules().isDaylightSavings(Instant.ofEpochSecond(secondsSinceEpoch));
+        return zone.getRules().isDaylightSavings(nearestInstant(secondsSinceEpoch));
     }
 
     /**
@@ -523,7 +523,17 @@ public class NamedTimeZone {
 
     @CSharpReplaceBody(code="return zone.getOffsetInSecondsAtDateTime(dateTime);")
     private static int getOffsetInSecondsAtDateTime(ZoneId zone, DateTimeValue dateTime) {
-        return zone.getRules().getOffset(dateTime.toJavaInstant()).getTotalSeconds();
+        return zone.getRules().getOffset(nearestInstant(dateTime.secondsSinceEpoch().longValue())).getTotalSeconds();
+    }
+
+    /**
+     * An Instant ends after a billion years, but the range of xs:dateTime is wider. The rules of a time zone
+     * do not change that late, so that the nearest instant has the same rules.
+     */
+
+    private static Instant nearestInstant(long secondsSinceEpoch) {
+        return Instant.ofEpochSecond(Math.max(Instant.MIN.getEpochSecond(),
+                Math.min(Instant.MAX.getEpochSecond(), secondsSinceEpoch)));
     }
 
 }

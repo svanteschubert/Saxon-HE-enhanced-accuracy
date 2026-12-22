@@ -114,7 +114,8 @@ public class NumberFormatter {
             // Fast path for ASCII characters
             return (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A);
         } else {
-            return alphanumeric.test(c);
+            // Java may know more recent digits than the Unicode data of Saxon
+            return alphanumeric.test(c) || Character.isDigit(c);
         }
     }
 

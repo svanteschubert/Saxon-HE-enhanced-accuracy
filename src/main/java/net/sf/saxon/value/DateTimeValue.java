@@ -868,8 +868,7 @@ public final class DateTimeValue extends CalendarValue
      */
 
     public BigDecimal toJulianInstant() {
-        int julianDay = DateValue.getJulianDayNumber(year, month, day);
-        long julianSecond = julianDay * 24L * 60L * 60L;
+        long julianSecond = DateValue.julianDay(year, month, day) * 24L * 60L * 60L;
         julianSecond += ((hour * 60L + minute) * 60L);
         return BigDecimal.valueOf(julianSecond).add(seconds);
     }
@@ -885,21 +884,14 @@ public final class DateTimeValue extends CalendarValue
 
     /*@NotNull*/
     public static DateTimeValue fromJulianInstant(BigDecimal instant, int tzMinutes) throws XPathException {
-        BigInteger julianSecond = instant.toBigInteger();
-        if (julianSecond.abs().compareTo(BigInteger.valueOf((long)Integer.MAX_VALUE * 24*60*60)) > 0) {
-            throw new XPathException("xs:dateTime value out of range", "FODT0001");
-        }
-        BigDecimal nanoseconds = instant.subtract(new BigDecimal(julianSecond)).multiply(BigDecimalValue.ONE_BILLION);
-        long js = julianSecond.longValue();
-        long jd = js / (24L * 60L * 60L);
-        DateValue date = DateValue.dateFromJulianDayNumber((int) jd);
-        js = js % (24L * 60L * 60L);
-        byte hour = (byte) (js / (60L * 60L));
-        js = js % (60L * 60L);
-        byte minute = (byte) (js / 60L);
-        js = js % 60L;
+        // Round down, and not towards zero: the instant is negative before Julian day 0 (24 November -4713)
+        BigDecimal julianDay = instant.divide(BigDecimalValue.SECONDS_PER_DAY, 0, RoundingMode.FLOOR);
+        DateValue date = DateValue.dateFromJulianDay(julianDay);
+        BigDecimal secondOfDay = instant.subtract(julianDay.multiply(BigDecimalValue.SECONDS_PER_DAY));
+        int js = secondOfDay.intValue();
+        BigDecimal nanoseconds = secondOfDay.subtract(BigDecimal.valueOf(js)).multiply(BigDecimalValue.ONE_BILLION);
         return new DateTimeValue(date.getYear(), date.getMonth(), date.getDay(),
-                hour, minute, makeSeconds((int)js, nanoseconds.intValue()), tzMinutes, BuiltInAtomicType.DATE_TIME);
+                js / 3600, js / 60 % 60, makeSeconds(js % 60, nanoseconds.intValue()), tzMinutes, BuiltInAtomicType.DATE_TIME);
 
     }
 
@@ -1113,36 +1105,24 @@ public final class DateTimeValue extends CalendarValue
         if (oldtz == timezone) {
             return this;
         }
-        int tz = timezone - oldtz;
-        int h = hour;
-        int mi = minute;
-        mi += tz;
-        if (mi < 0 || mi > 59) {
-            h += (int)Math.floor(mi / 60.0);
-            mi = (mi + 60 * 24) % 60;
-        }
-
-        if (h >= 0 && h < 24) {
-            return new DateTimeValue(year, month, day, h, mi, seconds, timezone);
+        int minutes = hour * 60 + minute + timezone - oldtz;
+        if (minutes >= 0 && minutes < 24 * 60) {
+            return new DateTimeValue(year, month, day, minutes / 60, minutes % 60, seconds, timezone);
         }
 
         // Following code is designed to handle the corner case of adjusting from -14:00 to +14:00 or
         // vice versa, which can cause a change of two days in the date
-        DateTimeValue dt = this;
-        while (h < 0) {
-            h += 24;
-            DateValue t = DateValue.yesterday(dt.getYear(), dt.getMonth(), dt.getDay());
-            dt = new DateTimeValue(t.getYear(), t.getMonth(), t.getDay(),
-                    h, mi, seconds, timezone, BuiltInAtomicType.DATE_TIME);
+        DateValue date = new DateValue(year, month, day);
+        while (minutes < 0) {
+            minutes += 24 * 60;
+            date = DateValue.yesterday(date.getYear(), date.getMonth(), date.getDay());
         }
-        if (h > 23) {
-            h -= 24;
-            DateValue t = DateValue.tomorrow(year, month, day);
-            dt = new DateTimeValue(t.getYear(), t.getMonth(), t.getDay(),
-                                   h, mi, seconds,
-                                   timezone, BuiltInAtomicType.DATE_TIME);
+        while (minutes >= 24 * 60) {
+            minutes -= 24 * 60;
+            date = DateValue.tomorrow(date.getYear(), date.getMonth(), date.getDay());
         }
-        return dt;
+        return new DateTimeValue(date.getYear(), date.getMonth(), date.getDay(),
+                minutes / 60, minutes % 60, seconds, timezone);
     }
 
     /**
@@ -1164,20 +1144,8 @@ public final class DateTimeValue extends CalendarValue
             julian = julian.add(seconds);
             return fromJulianInstant(julian, getTimezoneInMinutes());
         } else if (duration instanceof YearMonthDurationValue) {
-            int months = ((YearMonthDurationValue) duration).getLengthInMonths();
-            int m = (month - 1) + months;
-            int y = year + m / 12;
-            m = m % 12;
-            if (m < 0) {
-                m += 12;
-                y -= 1;
-            }
-            m++;
-            int d = day;
-            while (!DateValue.isValidDate(y, m, d)) {
-                d -= 1;
-            }
-            return new DateTimeValue(y, m, d,
+            DateValue d = DateValue.addMonths(year, month, day, ((YearMonthDurationValue) duration).getLengthInMonths());
+            return new DateTimeValue(d.getYear(), d.getMonth(), d.getDay(),
                     hour, minute, seconds, getTimezoneInMinutes(), BuiltInAtomicType.DATE_TIME);
         } else {
             throw new XPathException("DateTime arithmetic is not supported on xs:duration, only on its subtypes")
@@ -1265,9 +1233,8 @@ public final class DateTimeValue extends CalendarValue
      * If the date-time cannot return the value, because the field is unsupported or for
      * some other reason, an exception will be thrown.</p>
      *
-     * <p>The specification requires some fields (for example {@link ChronoField#EPOCH_DAY} to
-     * reflect the local time. The Saxon implementation does not have access to the local time,
-     * so it adjusts to UTC instead.</p>
+     * <p>All fields except {@link ChronoField#INSTANT_SECONDS} reflect the date and time as written,
+     * without regard to the timezone.</p>
      *
      * @param field the field to get, not null
      * @return the value for the field
@@ -1330,9 +1297,7 @@ public final class DateTimeValue extends CalendarValue
                 case DAY_OF_YEAR:
                     return DateValue.getDayWithinYear(year, month, day);
                 case EPOCH_DAY:
-                    BigDecimal secs = secondsSinceEpoch();
-                    long days = secondsSinceEpoch().longValue() / (24*60*60);
-                    return secs.signum() < 0 ? days-1 : days;
+                    return DateValue.julianDay(year, month, day) - DateValue.julianDay(1970, 1, 1);
                 case ALIGNED_WEEK_OF_MONTH:
                     return (day - 1) / 7 + 1;
                 case ALIGNED_WEEK_OF_YEAR:
@@ -1509,7 +1474,8 @@ public final class DateTimeValue extends CalendarValue
         public int hashCode() {
             DateTimeValue dt0 = value.adjustTimezone(0);
             return (dt0.year << 20) ^ (dt0.month << 16) ^ (dt0.day << 11) ^
-                    (dt0.hour << 7) ^ (dt0.minute << 2) ^ (dt0.seconds.hashCode());
+                    (dt0.hour << 7) ^ (dt0.minute << 2)
+                    ^ dt0.seconds.stripTrailingZeros().hashCode();
         }
     }
 
@@ -1560,7 +1526,8 @@ public final class DateTimeValue extends CalendarValue
             month = t.getMonth();
             day = t.getDay();
         }
-        return (year << 4) ^ (month << 28) ^ (day << 23) ^ (h << 18) ^ (mi << 13) ^ second.hashCode();
+        return (year << 4) ^ (month << 28) ^ (day << 23) ^ (h << 18) ^ (mi << 13)
+                ^ second.stripTrailingZeros().hashCode(); // 10 and 1E+1 are equal
 
     }
 

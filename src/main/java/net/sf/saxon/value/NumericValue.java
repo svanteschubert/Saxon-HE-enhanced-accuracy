@@ -50,8 +50,11 @@ public abstract class NumericValue extends AtomicValue
     public static NumericValue parseNumber(/*@NotNull*/ String in) {
         if (in.indexOf('e') >= 0 || in.indexOf('E') >= 0) {
             try {
-                // This fork keeps scientific-notation literals in decimal arithmetic.
-                return new BigDecimalValue(new BigDecimal(in));
+                // This fork keeps scientific-notation literals in decimal arithmetic, within the
+                // same exponent limit as untyped input. Beyond it, xs:double gives INF or zero.
+                return isDecimalLexical(in)
+                        ? new BigDecimalValue(new BigDecimal(in))
+                        : new DoubleValue(Double.parseDouble(in));
             } catch (NumberFormatException e) {
                 return DoubleValue.NaN;
             }
@@ -73,8 +76,8 @@ public abstract class NumericValue extends AtomicValue
     }
 
     /**
-     * Largest exponent magnitude for which scientific notation in untyped input stays
-     * xs:decimal. Beyond it, xs:double yields the same INF or zero as stock Saxon,
+     * Largest exponent magnitude for which scientific notation in untyped input and in
+     * numeric literals stays xs:decimal. Beyond it, xs:double yields the same INF or zero as stock Saxon,
      * instead of a decimal whose plain string form could have millions of digits.
      */
     private static final int MAX_UNTYPED_DECIMAL_EXPONENT = 400;
@@ -274,6 +277,20 @@ public abstract class NumericValue extends AtomicValue
     public abstract NumericValue round(int scale, Round.RoundingRule roundingRule);
 
     /**
+     * Test whether rounding to the nearest multiple of 10^(-scale) gives zero, because the
+     * value is less than a tenth of that multiple. Callers use this to avoid constructing
+     * powers of ten with up to 2^31 digits.
+     *
+     * @param value the value to be rounded
+     * @param scale the decimal position for rounding, usually negative
+     * @return true if the nearest multiple is zero, whatever the rule for ties
+     */
+
+    static boolean roundsToZero(BigDecimal value, int scale) {
+        return (long) scale < (long) value.scale() - value.precision();
+    }
+
+    /**
      * Round ties away from zero, preserving the primitive numeric type.
      * A common decimal implementation avoids overflow in integer rounding and
      * avoids multiplication by binary powers of ten for float/double values.
@@ -288,7 +305,7 @@ public abstract class NumericValue extends AtomicValue
             return this;
         }
         // Avoid constructing huge powers of ten for very negative precisions.
-        BigDecimal rounded = (long) scale < (long) decimal.scale() - decimal.precision()
+        BigDecimal rounded = roundsToZero(decimal, scale)
                 ? BigDecimal.ZERO
                 : decimal.setScale(scale, java.math.RoundingMode.HALF_UP);
         if (this instanceof DoubleValue) {

@@ -41,6 +41,12 @@ public final class BigDecimalValue extends DecimalValue {
      */
     public static final int DIVIDE_PRECISION = 34;
 
+    /**
+     * Largest exponent magnitude of the result of a decimal multiplication or division.
+     * Beyond it, the operation overflows or underflows.
+     */
+    public static final int MAX_EXPONENT = 1_000_000;
+
     private final BigDecimal value;
 
     // cached property holding the equivalent double. (Note: breaks immutability...)
@@ -539,6 +545,9 @@ public final class BigDecimalValue extends DecimalValue {
             // no-op - see bug #4027
             return this;
         }
+        if (roundsToZero(value, scale)) {
+            return BigDecimalValue.ZERO;
+        }
 
         return switch (value.signum()) {
             case -1 -> new BigDecimalValue(value.setScale(scale, RoundingMode.HALF_DOWN));
@@ -560,6 +569,9 @@ public final class BigDecimalValue extends DecimalValue {
     public NumericValue round(int scale, Round.RoundingRule roundingRule) {
         if (scale >= value.scale()) {
             return this;
+        }
+        if (Round.isNearest(roundingRule) && roundsToZero(value, scale)) {
+            return BigDecimalValue.ZERO;
         }
 
         BigDecimal scaledValue;

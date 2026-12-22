@@ -21,6 +21,7 @@ import net.sf.saxon.z.IntHashMap;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.MathContext;
 import java.math.RoundingMode;
 
 /**
@@ -826,7 +827,7 @@ public abstract class Calculator {
             if (a instanceof IntegerValue && b instanceof IntegerValue) {
                 return ((IntegerValue) a).times((IntegerValue) b);
             } else {
-                return new BigDecimalValue(
+                return checkDecimalRange(
                         ((NumericValue) a).getDecimalValue().multiply(((NumericValue) b).getDecimalValue()));
             }
         }
@@ -859,9 +860,25 @@ public abstract class Calculator {
         }
         final BigDecimal A = a.getDecimalValue();
         final BigDecimal B = b.getDecimalValue();
-        BigDecimal result = internalDecimalDivide(A, B);
-        return new BigDecimalValue(result);
+        return checkDecimalRange(internalDecimalDivide(A, B));
 
+    }
+
+    /**
+     * Apply the overflow and underflow rules of F&amp;O 3.1 section 4.2 to a decimal result:
+     * overflow is error FOAR0002, underflow gives zero. Without a limit, repeated multiplication
+     * can exceed the exponent range of BigDecimal, or need gigabytes of memory in plain notation.
+     */
+    private static BigDecimalValue checkDecimalRange(BigDecimal result) throws XPathException {
+        if (result.scale() < -BigDecimalValue.MAX_EXPONENT) {
+            throw new XPathException("Overflow in xs:decimal arithmetic", "FOAR0002");
+        }
+        // A large scale alone is no underflow: the value may just have many digits
+        if (result.scale() > BigDecimalValue.MAX_EXPONENT
+                && leadingDigitExponent(result) < -BigDecimalValue.MAX_EXPONENT) {
+            return BigDecimalValue.ZERO;
+        }
+        return new BigDecimalValue(result);
     }
 
     private static BigDecimal internalDecimalDivide(BigDecimal A, BigDecimal B) {
@@ -869,15 +886,13 @@ public abstract class Calculator {
             // Preserve all digits when the quotient terminates.
             return A.divide(B);
         } catch (ArithmeticException nonTerminating) {
-            int scale = Math.max(BigDecimalValue.DIVIDE_PRECISION,
-                    Math.addExact(Math.subtractExact(A.scale(), B.scale()), BigDecimalValue.DIVIDE_PRECISION));
-            // Also keep at least 34 significant digits, the precision of IEEE 754 decimal128,
-            // when the quotient starts with zeros after the decimal point (2 div 3000000).
-            // The quotient's leading digit has at least the exponent exponent(A) - exponent(B) - 1.
-            int significantDigitsScale = Math.addExact(
-                    Math.subtractExact(BigDecimalValue.DIVIDE_PRECISION, leadingDigitExponent(A)),
-                    leadingDigitExponent(B));
-            return A.divide(B, Math.max(scale, significantDigitsScale), RoundingMode.HALF_UP);
+            // Keep at least 34 significant digits, the precision of IEEE 754 decimal128, and at least 34 decimal
+            // places. The number of digits depends only on the value of the quotient and not on the operands:
+            // equal quotients must be equal, for example 5 div 15 and 1 div 3.
+            BigDecimal quotient = A.divide(B, new MathContext(BigDecimalValue.DIVIDE_PRECISION, RoundingMode.HALF_UP));
+            return quotient.scale() >= BigDecimalValue.DIVIDE_PRECISION
+                    ? quotient
+                    : A.divide(B, BigDecimalValue.DIVIDE_PRECISION, RoundingMode.HALF_UP);
         }
     }
 
@@ -1181,6 +1196,8 @@ public abstract class Calculator {
         public AtomicValue compute(AtomicValue a, AtomicValue b, XPathContext c) throws XPathException {
             if (a instanceof Int64Value) {
                 return ((DurationValue) b).multiply(((Int64Value) a).longValue());
+            } else if (a instanceof DecimalValue) {
+                return ((DurationValue) b).multiply(((DecimalValue) a).getDecimalValue());
             } else {
                 return ((DurationValue) b).multiply(((NumericValue) a).getDoubleValue());
             }
@@ -1203,11 +1220,10 @@ public abstract class Calculator {
                 throw new XPathException("Duration cannot be divided by zero", "FOAR0001");
             }
             if (b instanceof DoubleValue || b instanceof FloatValue) {
-                double divisor = ((NumericValue) b).getDoubleValue();
-                return ((DurationValue) a).multiply(1.0 / divisor);
+                return ((DurationValue) a).divide(((NumericValue) b).getDoubleValue());
             } else {
-                BigDecimal divisor = ((NumericValue) b).getDecimalValue();
-                return ((DurationValue) a).multiply(BigDecimal.ONE.divide(divisor, 20, RoundingMode.HALF_DOWN));
+                // Multiplying by the rounded reciprocal would turn PT1H div 3 into PT19M59.999999999999999988S
+                return ((DurationValue) a).divide(((NumericValue) b).getDecimalValue());
             }
         }
 

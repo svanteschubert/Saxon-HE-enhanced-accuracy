@@ -34,15 +34,12 @@ public class Remove extends SystemFunction {
         if (Literal.isAtomic(arguments[1])) {
             Sequence index = ((Literal) arguments[1]).getGroundedValue();
             if (index instanceof IntegerValue) {
-                try {
-                    long value = ((IntegerValue) index).longValue();
-                    if (value <= 0) {
-                        return arguments[0];
-                    } else if (value == 1) {
-                        return new TailExpression(arguments[0], 2);
-                    }
-                } catch (XPathException err) {
-                    //
+                int value = ((IntegerValue) index).asSubscript();
+                if (value == -1) {
+                    // not the position of any item
+                    return arguments[0];
+                } else if (value == 1) {
+                    return new TailExpression(arguments[0], 2);
                 }
             }
         }
@@ -63,7 +60,7 @@ public class Remove extends SystemFunction {
         IntSet removePositions;
         if (arguments[1] instanceof net.sf.saxon.value.AtomicValue) {
             NumericValue n = (NumericValue) arguments[1].head();
-            int pos = (int) n.longValue();
+            int pos = n.asSubscript();
             if (pos < 1) {
                 return arguments[0];
             }
@@ -73,7 +70,7 @@ public class Remove extends SystemFunction {
             NumericValue n;
             SequenceIterator iter = arguments[1].iterate();
             while ((n = (NumericValue)iter.next()) != null) {
-                int pos = (int) n.longValue();
+                int pos = n.asSubscript();
                 if (pos >= 1) {
                     positions.add(pos);
                 }

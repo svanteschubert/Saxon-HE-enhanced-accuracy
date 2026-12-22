@@ -367,14 +367,14 @@ public final class BigIntegerValue extends IntegerValue {
         if (scale >= 0 || value.signum() == 0) {
             return this;
         } else {
+            if (Round.isNearest(roundingRule) && roundsToZero(new BigDecimal(value), scale)) {
+                return Int64Value.ZERO;
+            }
             boolean negative = value.signum() < 0;
 
             // factor is 1 for scale=0, 10 for scale=-1, 100 for scale=-2, etc
-            long factor = 1;
-            for (long i = 1; i <= -scale; i++) {
-                factor *= 10;
-            }
-            BigInteger factorB = BigInteger.valueOf(factor);
+            // (a long would overflow for scale < -18)
+            BigInteger factorB = BigInteger.TEN.pow(-scale);
 
             BigInteger towardsZero = value.divide(factorB).multiply(factorB);
             if (towardsZero.equals(value)) {

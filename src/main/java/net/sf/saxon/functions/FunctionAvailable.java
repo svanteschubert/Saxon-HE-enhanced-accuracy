@@ -73,8 +73,12 @@ public class FunctionAvailable extends SystemFunction {
                 NumericValue arg2 = ((NumericValue) arguments[1].evaluateItem(env.makeEarlyEvaluationContext()));
                 if (arg2 != null) {
                     // empty sequence is allowed in 4.0
-                    minArity = (int) ((NumericValue) arguments[1].evaluateItem(env.makeEarlyEvaluationContext())).longValue();
+                    minArity = arg2.signum() == 0 ? 0 : arg2.asSubscript();
                     maxArity = minArity;
+                    if (minArity == -1) {
+                        // negative or beyond the range of an int: no such function
+                        return Literal.makeLiteral(BooleanValue.FALSE);
+                    }
                 }
             }
 
@@ -152,7 +156,11 @@ public class FunctionAvailable extends SystemFunction {
             NumericValue arg2 = ((NumericValue) arguments[1].head());
             if (arg2 != null) {
                 // Empty sequence is allowed in 4.0
-                arity = (int) arg2.longValue();
+                arity = arg2.signum() == 0 ? 0 : arg2.asSubscript();
+                if (arity == -1) {
+                    // negative or beyond the range of an int: no such function
+                    return BooleanValue.FALSE;
+                }
             }
         }
         return BooleanValue.get(

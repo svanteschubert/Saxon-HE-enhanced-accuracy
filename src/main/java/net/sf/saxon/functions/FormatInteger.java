@@ -20,7 +20,6 @@ import net.sf.saxon.lib.Numberer;
 import net.sf.saxon.om.Sequence;
 import net.sf.saxon.regex.ARegularExpression;
 import net.sf.saxon.regex.RegularExpression;
-import net.sf.saxon.regex.charclass.Categories;
 import net.sf.saxon.str.StringView;
 import net.sf.saxon.str.TwineBuilder;
 import net.sf.saxon.str.UnicodeString;
@@ -32,6 +31,7 @@ import net.sf.saxon.z.IntHashSet;
 import net.sf.saxon.z.IntIterator;
 import net.sf.saxon.z.IntSet;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -172,7 +172,6 @@ public class FormatInteger extends SystemFunction implements StatefulSystemFunct
         String cardinalValue = cardinal ? "".equals(parenthetical) ? "yes" : parenthetical : "";
 
         UnicodeString primary = StringView.tidy(primaryToken);
-        Categories.Category isDecimalDigit = Categories.getCategory("Nd");
         boolean isDecimalDigitPattern = false;
         if (hasExplicitRadix) {
             if (!nonDecimalDigitPattern.matches(primary)) {
@@ -184,7 +183,7 @@ public class FormatInteger extends SystemFunction implements StatefulSystemFunct
         } else {
             IntIterator iter = primary.codePoints();
             while (iter.hasNext()) {
-                if (isDecimalDigit.test(iter.next())) {
+                if (Character.isDigit(iter.next())) {
                     isDecimalDigitPattern = true;
                     break;
                 }
@@ -201,8 +200,11 @@ public class FormatInteger extends SystemFunction implements StatefulSystemFunct
             String finalLetterValue = letterValue;
             return num -> {
                 try {
-                    String s = numb.format(num.abs().longValue(),
-                                           adjustedPicture, picGroupFormat, finalLetterValue, "", ordinalValue);
+                    IntegerValue abs = (IntegerValue) num.abs();
+                    String s = abs.compareTo(Long.MAX_VALUE) > 0
+                            ? formatLargeInteger(abs.asBigInteger(), numb, adjustedPicture, picGroupFormat, finalLetterValue, ordinalValue)
+                            : numb.format(abs.longValue(),
+                                          adjustedPicture, picGroupFormat, finalLetterValue, "", ordinalValue);
                     return num.signum() < 0 ? ("-" + s) : s;
                 } catch (XPathException e) {
                     throw new UncheckedXPathException(e);
@@ -213,14 +215,40 @@ public class FormatInteger extends SystemFunction implements StatefulSystemFunct
             String finalLetterValue = letterValue;
             return num -> {
                 try {
-                    String s = numb.format(num.abs().longValue(),
-                                           token, null, finalLetterValue, cardinalValue, ordinalValue);
+                    IntegerValue abs = (IntegerValue) num.abs();
+                    // Words, letters and Roman numerals end at the range of a long. As the specification
+                    // requires, larger numbers are formatted with the format token "1".
+                    String s = abs.compareTo(Long.MAX_VALUE) > 0
+                            ? formatLargeInteger(abs.asBigInteger(), numb, StringView.of("1"), null, "", ordinalValue)
+                            : numb.format(abs.longValue(),
+                                          token, null, finalLetterValue, cardinalValue, ordinalValue);
                     return num.signum() < 0 ? ("-" + s) : s;
                 } catch (XPathException e) {
                     throw new UncheckedXPathException(e);
                 }
             };
         }
+    }
+
+    /**
+     * Format an integer outside the range of a long with all its digits
+     *
+     * @param number      the number, which must not be negative
+     * @param numb        the numberer for the requested language
+     * @param picture     the decimal digit pattern, without grouping separators
+     * @param groups      inserts the grouping separators; may be null
+     * @param letterValue "X" or "x" and the radix, if the radix is not 10
+     * @param ordinal     the ordinal modifier, or an empty string
+     * @return the formatted number
+     */
+
+    private static String formatLargeInteger(BigInteger number, Numberer numb, UnicodeString picture,
+                                             NumericGroupFormatter groups, String letterValue, String ordinal) {
+        if (numb instanceof AbstractNumberer) {
+            return ((AbstractNumberer) numb).format(number, picture, groups, letterValue, ordinal);
+        }
+        String digits = number.toString();
+        return groups == null ? digits : groups.format(digits);
     }
 
     /**
@@ -348,7 +376,8 @@ public class FormatInteger extends SystemFunction implements StatefulSystemFunct
         }
 
         UnicodeString adjustedPic = extractSeparators(picExpanded, groupingPositions);
-        if (groupingPositions.isEmpty()) {
+        if (groupingPositions.isEmpty() || zeroDigit == -1) {
+            // Without a decimal digit, the picture has no grouping separators
             return new RegularGroupFormatter(0, "", adjustedPic);
         }
 

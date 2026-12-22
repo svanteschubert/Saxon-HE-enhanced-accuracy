@@ -782,8 +782,8 @@ public final class FilterExpression extends BinaryExpression implements ContextS
                     args[0] = start;
                     args[1] = Literal.makeLiteral(Int64Value.makeIntegerValue(1), start);
                     if (Literal.isAtomic(comparand)) {
-                        long n = ((NumericValue) ((Literal) comparand).getGroundedValue()).longValue();
-                        args[2] = Literal.makeLiteral(Int64Value.makeIntegerValue(n - 1), start);
+                        IntegerValue n = (IntegerValue) ((Literal) comparand).getGroundedValue();
+                        args[2] = Literal.makeLiteral(n.minus(Int64Value.PLUS_ONE), start);
                     } else {
                         ArithmeticExpression decrement = new ArithmeticExpression(
                                 comparand, OperatorSymbol.MINUS, Literal.makeLiteral(Int64Value.makeIntegerValue(1), start));
@@ -807,8 +807,8 @@ public final class FilterExpression extends BinaryExpression implements ContextS
                     Expression[] args = new Expression[2];
                     args[0] = start;
                     if (Literal.isAtomic(comparand)) {
-                        long n = ((NumericValue) ((Literal) comparand).getGroundedValue()).longValue();
-                        args[1] = Literal.makeLiteral(Int64Value.makeIntegerValue(n + 1), start);
+                        IntegerValue n = (IntegerValue) ((Literal) comparand).getGroundedValue();
+                        args[1] = Literal.makeLiteral(n.plus(Int64Value.PLUS_ONE), start);
                     } else {
                         args[1] = new ArithmeticExpression(
                                 comparand, OperatorSymbol.PLUS, Literal.makeLiteral(Int64Value.makeIntegerValue(1), start));
@@ -1097,7 +1097,8 @@ public final class FilterExpression extends BinaryExpression implements ContextS
 
                 NodeTest nt = ntp.getNodeTest();
                 if (filter instanceof Literal && ((Literal) filter).getGroundedValue() instanceof IntegerValue) {
-                    return new SimplePositionalPattern(nt, (int) ((IntegerValue) ((Literal) filter).getGroundedValue()).longValue());
+                    // A position that no node can have becomes -1, which never matches
+                    return new SimplePositionalPattern(nt, ((IntegerValue) ((Literal) filter).getGroundedValue()).asSubscript());
                 } else {
                     return new GeneralPositionalPattern(nt, filter);
                 }

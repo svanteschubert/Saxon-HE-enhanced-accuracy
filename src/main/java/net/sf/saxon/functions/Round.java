@@ -169,6 +169,21 @@ public final class Round extends SystemFunction {
         }
     }
 
+    /**
+     * Ask whether a rounding rule selects the nearest multiple, and so differs from the other
+     * such rules only for ties
+     *
+     * @param rule the rounding rule
+     * @return true for the HALF_xxx rules
+     */
+
+    public static boolean isNearest(RoundingRule rule) {
+        return switch (rule) {
+            case FLOOR, CEILING, TOWARD_ZERO, AWAY_FROM_ZERO -> false;
+            default -> true;
+        };
+    }
+
     @CSharpSimpleEnum
     public enum RoundingRule {
         FLOOR, CEILING, TOWARD_ZERO, AWAY_FROM_ZERO,

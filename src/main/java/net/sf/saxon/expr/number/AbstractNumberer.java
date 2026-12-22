@@ -14,6 +14,7 @@ import net.sf.saxon.str.Twine8;
 import net.sf.saxon.str.UnicodeString;
 import net.sf.saxon.transpile.CSharpModifiers;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -468,6 +469,56 @@ public abstract class AbstractNumberer implements Numberer {
         }
 
         return sb.toString();
+    }
+
+    /**
+     * Format a number outside the range of a long, using a decimal digit pattern
+     *
+     * @param number            the number to be formatted, which must not be negative
+     * @param picture           the decimal digit pattern, without grouping separators. Its first character
+     *                          selects the family of digits, and its length is the minimum number of digits.
+     * @param numGroupFormatter inserts the grouping separators; may be null
+     * @param letterValue       "Xnn" or "xnn" to use the radix nn. Can also be an empty string or null.
+     * @param ordinal           the ordinal modifier. Can also be an empty string or null.
+     * @return the formatted number
+     */
+
+    public String format(BigInteger number,
+                         UnicodeString picture,
+                         NumericGroupFormatter numGroupFormatter,
+                         String letterValue,
+                         String ordinal) {
+        int[] digits = westernDigits;
+        boolean western = true;
+        if (letterValue != null && letterValue.startsWith("x")) {
+            digits = Arrays.copyOf(lowerCaseAlphabet, Integer.parseInt(letterValue.substring(1)));
+        } else if (letterValue != null && letterValue.startsWith("X")) {
+            digits = Arrays.copyOf(upperCaseAlphabet, Integer.parseInt(letterValue.substring(1)));
+        } else {
+            int formchar = picture.codePointAt(0);
+            int digitValue = Alphanumeric.getDigitValue(formchar);
+            if (digitValue >= 0 && formchar - digitValue != '0') {
+                western = false;
+                digits = new int[10];
+                for (int z = 0; z <= 9; z++) {
+                    digits[z] = formchar - digitValue + z;
+                }
+            }
+        }
+        String value = number.toString(digits.length);
+        StringBuilder sb = new StringBuilder(value.length() + 16);
+        for (int i = value.length(); i < picture.length32(); i++) {
+            sb.appendCodePoint(digits[0]);
+        }
+        for (int i = 0; i < value.length(); i++) {
+            sb.appendCodePoint(digits[Character.digit(value.charAt(i), digits.length)]);
+        }
+        String result = numGroupFormatter == null ? sb.toString() : numGroupFormatter.format(sb.toString());
+        if (western && ordinal != null && !ordinal.isEmpty()) {
+            // The suffix depends only on the last digits
+            result += ordinalSuffix(ordinal, number.mod(BigInteger.valueOf(1_000_000)).longValue());
+        }
+        return result;
     }
 
     /**

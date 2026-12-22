@@ -19,11 +19,6 @@ import net.sf.saxon.z.IntRangeSet;
 
 public class Alphanumeric {
 
-    private static final int[] zeroDigits = {
-            0x0030, 0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6,
-            0x0d66, 0x0e50, 0x0ed0, 0x0f20, 0x1040, 0x17e0, 0x1810, 0x1946, 0x19d0, 0xff10,
-            0x104a0, 0x107ce, 0x107d8, 0x107e2, 0x107ec, 0x107f6};
-
     // These data sets were generated from the Unicode 10.0.0 database using a custom stylesheet.
     // (copied below)
 
@@ -265,16 +260,7 @@ public class Alphanumeric {
      */
 
     public static int getDigitValue(int in) {
-        for (int zeroDigit : zeroDigits) {
-            if (in <= zeroDigit + 9) {
-                if (in >= zeroDigit) {
-                    return in - zeroDigit;
-                } else {
-                    return -1;
-                }
-            }
-        }
-        return -1;
+        return Character.isDigit(in) ? Character.digit(in, 10) : -1;
     }
 
     /**
@@ -286,17 +272,8 @@ public class Alphanumeric {
      */
 
     public static int getDigitFamily(int in) {
-        for (int zeroDigit : zeroDigits) {
-            if (in <= zeroDigit + 9) {
-                if (in >= zeroDigit) {
-                    return zeroDigit;
-                } else {
-                    return -1;
-                }
-            }
-        }
-        return -1;
-
+        int digit = getDigitValue(in);
+        return digit < 0 ? -1 : in - digit;
     }
 
     private Alphanumeric() {

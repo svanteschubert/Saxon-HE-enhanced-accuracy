@@ -7,13 +7,13 @@
 
 package net.sf.saxon.value;
 
+import net.sf.saxon.expr.Calculator;
 import net.sf.saxon.expr.sort.AtomicMatchKey;
 import net.sf.saxon.expr.sort.XPathComparable;
 import net.sf.saxon.lib.StringCollator;
 import net.sf.saxon.str.UnicodeBuilder;
 import net.sf.saxon.str.UnicodeString;
 import net.sf.saxon.trans.XPathException;
-import net.sf.saxon.transpile.CSharpReplaceBody;
 import net.sf.saxon.type.*;
 
 import java.math.BigDecimal;
@@ -126,6 +126,22 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
     }
 
     /**
+     * Construct a duration value from a calculated number of months
+     *
+     * @param months the number of months (may be negative)
+     * @return the corresponding xs:yearMonthDuration value
+     * @throws XPathException if the number exceeds the limit that also applies to the lexical form
+     */
+
+    private static YearMonthDurationValue fromCalculatedMonths(BigDecimal months) throws XPathException {
+        if (months.abs().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
+            throw new XPathException("Overflow in arithmetic with xs:yearMonthDuration", "FODT0002");
+        }
+        // following code is needed to get the correct rounding on both Java and C#
+        return fromMonths((int) new BigDecimalValue(months).round(0).longValue());
+    }
+
+    /**
      * Multiply a duration by an integer
      *
      * @param factor the number to multiply by
@@ -138,7 +154,7 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
         if (Math.abs(factor) < 30_000 && Math.abs(_months) < 30_000) {
             return YearMonthDurationValue.fromMonths((int)factor * getLengthInMonths());
         } else {
-            return multiply((double)factor);
+            return multiply(BigDecimal.valueOf(factor));
         }
     }
 
@@ -151,13 +167,10 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
         if (Double.isNaN(n)) {
             throw new XPathException("Cannot multiply a duration by NaN", "FOCA0005");
         }
-        double m = getLengthInMonths();
-        double product = n * m;
-        if (Double.isInfinite(product) || product > Integer.MAX_VALUE || product < Integer.MIN_VALUE) {
-            throw new XPathException("Overflow when multiplying a duration by a number", "FODT0002");
+        if (Double.isInfinite(n)) {
+            throw new XPathException("Cannot multiply a duration by infinity", "FODT0002");
         }
-        // following code is needed to get the correct rounding on both Java and C#
-        return fromMonths((int)new DoubleValue(product).round(0).longValue());
+        return multiply(BigDecimal.valueOf(n));
     }
 
     /**
@@ -166,13 +179,7 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
 
     @Override
     public YearMonthDurationValue multiply(BigDecimal n) throws XPathException {
-        int m = getLengthInMonths();
-        BigDecimal product = n.multiply(BigDecimal.valueOf(m));
-        if (product.abs().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
-            throw new XPathException("Overflow when multiplying a duration by a number", "FODT0002");
-        }
-        // following code is needed to get the correct rounding on both Java and C#
-        return fromMonths((int) new BigDecimalValue(product).round(0).longValue());
+        return fromCalculatedMonths(n.multiply(BigDecimal.valueOf(getLengthInMonths())));
     }
 
 
@@ -185,13 +192,21 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
         if (Double.isNaN(n)) {
             throw new XPathException("Cannot divide a duration by NaN", "FOCA0005");
         }
-        double m = getLengthInMonths();
-        double product = m / n;
-        if (Double.isInfinite(product) || product > Integer.MAX_VALUE || product < Integer.MIN_VALUE) {
-            throw new XPathException("Overflow when dividing a duration by a number", "FODT0002");
+        return Double.isInfinite(n) ? fromMonths(0) : divide(BigDecimal.valueOf(n));
+    }
+
+    /**
+     * Divide duration by a decimal.
+     */
+
+    @Override
+    public YearMonthDurationValue divide(BigDecimal n) throws XPathException {
+        if (n.signum() == 0) {
+            throw new XPathException("Cannot divide a duration by zero", "FODT0002");
         }
-        // following code is needed to get the correct rounding on both Java and C#
-        return fromMonths((int) new DoubleValue(product).round(0).longValue());
+        // The exact quotient rounded to the nearest month, and .5 upwards: floor(m/n + 1/2) = floor((2m + n) / 2n)
+        BigDecimal m = BigDecimal.valueOf(getLengthInMonths());
+        return fromCalculatedMonths(m.add(m).add(n).divide(n.add(n), 0, RoundingMode.FLOOR));
     }
 
     /**
@@ -210,15 +225,10 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
             if (v2.signum() == 0) {
                 throw new XPathException("Divide by zero (durations)", "FOAR0001");
             }
-            return new BigDecimalValue(divideBigDecimal(v1, v2));
+            return Calculator.decimalDivide(new BigDecimalValue(v1), new BigDecimalValue(v2));
         } else {
             throw new XPathException("Cannot divide two durations of different type", "XPTY0004");
         }
-    }
-
-    @CSharpReplaceBody(code="return Singulink.Numerics.BigDecimal.Divide(v1, v2, 20, Singulink.Numerics.RoundingMode.MidpointToEven);")
-    private BigDecimal divideBigDecimal(BigDecimal v1, BigDecimal v2) {
-        return v1.divide(v2, 20, RoundingMode.HALF_EVEN);
     }
 
     /**
@@ -228,8 +238,8 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
     @Override
     public DurationValue add(DurationValue other) throws XPathException {
         if (other instanceof YearMonthDurationValue) {
-            return fromMonths(getLengthInMonths() +
-                    ((YearMonthDurationValue) other).getLengthInMonths());
+            return fromCalculatedMonths(BigDecimal.valueOf((long) getLengthInMonths() +
+                    ((YearMonthDurationValue) other).getLengthInMonths()));
         } else {
             throw new XPathException("Cannot add two durations of different type", "XPTY0004").asTypeError();
         }
@@ -242,8 +252,8 @@ public final class YearMonthDurationValue extends DurationValue implements XPath
     @Override
     public DurationValue subtract(DurationValue other) throws XPathException {
         if (other instanceof YearMonthDurationValue) {
-            return fromMonths(getLengthInMonths() -
-                    ((YearMonthDurationValue) other).getLengthInMonths());
+            return fromCalculatedMonths(BigDecimal.valueOf((long) getLengthInMonths() -
+                    ((YearMonthDurationValue) other).getLengthInMonths()));
         } else {
             throw new XPathException("Cannot subtract two durations of different type", "XPTY0004").asTypeError();
         }

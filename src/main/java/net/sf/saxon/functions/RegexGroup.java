@@ -72,7 +72,8 @@ public class RegexGroup extends ContextAccessorFunction {
             return StringValue.EMPTY_STRING;
         }
         NumericValue gp0 = (NumericValue) arguments[0].head();
-        UnicodeString s = iter.getRegexGroup((int) gp0.longValue());
+        // Group 0 is the whole match; -1 stands for a number that no group can have
+        UnicodeString s = iter.getRegexGroup(gp0.signum() == 0 ? 0 : gp0.asSubscript());
         return StringValue.makeUStringValue(s);
     }
 

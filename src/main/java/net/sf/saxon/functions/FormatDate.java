@@ -605,10 +605,17 @@ public class FormatDate extends SystemFunction implements Callable {
         int formattedLen = StringTool.getStringLength(formattedStr);
         int digitZero;
         if (formattedLen < min) {
-            digitZero = Alphanumeric.getDigitFamily(adjustedPicture.codePointAt(0));
+            // The last character of a decimal digit pattern is always a digit, the first one can be #
+            digitZero = adjustedPicture.isEmpty()
+                    ? '0'
+                    : Alphanumeric.getDigitFamily(StringTool.lastCodePoint(adjustedPicture));
             StringBuilder fsb = new StringBuilder(formattedStr);
             while (formattedLen < min) {
-                StringTool.prependWideChar(fsb, digitZero);
+                if (digitZero < 0) {
+                    fsb.append(' '); // letters or words, as for Roman numerals
+                } else {
+                    StringTool.prependWideChar(fsb, digitZero);
+                }
                 formattedLen = formattedLen + 1;
             }
             formattedStr = fsb.toString();
@@ -685,6 +692,10 @@ public class FormatDate extends SystemFunction implements Callable {
                 return EmptyUnicodeString.getInstance();
             }
         }
+        boolean useZforZero = !format.isEmpty() && StringTool.lastCodePoint(format) == 't';
+        if (useZforZero) {
+            format = format.prefix(format.length() - 1);
+        }
         if (format.isEmpty() && !widthModifier.isEmpty()) {
             int[] widths = getWidths(widthModifier);
             int min = widths[0];
@@ -701,12 +712,8 @@ public class FormatDate extends SystemFunction implements Callable {
             format = BMPString.of("00:00");
         }
         int tz = value.getTimezoneInMinutes();
-        boolean useZforZero = StringTool.lastCodePoint(format) == 't';
         if (useZforZero && tz == 0) {
             return STR_Z;
-        }
-        if (useZforZero) {
-            format = format.prefix(format.length() - 1);
         }
         int digits = 0;
         int separators = 0;
@@ -839,7 +846,7 @@ public class FormatDate extends SystemFunction implements Callable {
         if (place.contains("/") && value.hasTimezone() && !(value instanceof TimeValue)) {
             ZoneId zone = NamedTimeZone.getNamedTimeZone(place);
             if (zone != null) {
-                int offsetSeconds = zone.getRules().getOffset(value.toDateTime().toJavaInstant()).getTotalSeconds();
+                int offsetSeconds = NamedTimeZone.civilTimeOffsetInSeconds(value.toDateTime(), place);
                 return value.adjustTimezone(offsetSeconds / 60);
             }
         }

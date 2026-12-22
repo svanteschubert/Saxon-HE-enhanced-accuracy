@@ -77,7 +77,8 @@ public class Subsequence_3 extends SystemFunction implements Callable {
                 return EmptyIterator.INSTANCE;
             }
             long llength = lengthVal.longValue();
-            if (llength > Integer.MAX_VALUE) {
+            if (lstart > 0 && llength > Integer.MAX_VALUE) {
+                // avoid overflow in the addition; with a negative start, the full length is needed
                 llength = Integer.MAX_VALUE;
             }
             if (llength < 1) {
@@ -88,7 +89,7 @@ public class Subsequence_3 extends SystemFunction implements Callable {
                 return EmptyIterator.INSTANCE;
             }
             int start = lstart < 1 ? 1 : (int) lstart;
-            return SubsequenceIterator.make(seq, start, (int) lend);
+            return SubsequenceIterator.make(seq, start, (int) Math.min(lend, Integer.MAX_VALUE));
         } else {
             if (startVal.isNaN()) {
                 return EmptyIterator.INSTANCE;
@@ -129,7 +130,7 @@ public class Subsequence_3 extends SystemFunction implements Callable {
             }
 
             long lend;
-            if (rend.compareTo(Int64Value.MAX_LONG) >= 0) {
+            if (rend.compareTo(Integer.MAX_VALUE) >= 0) {
                 lend = Integer.MAX_VALUE;
             } else {
                 lend = rend.longValue();

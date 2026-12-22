@@ -117,15 +117,15 @@ public class Subsequence_2 extends SystemFunction implements Callable {
             if (Literal.isAtomic(arguments[1]) && !(arguments[0] instanceof ErrorExpression)) {
                 NumericValue start = (NumericValue) ((Literal) arguments[1]).getGroundedValue();
                 start = start.round(0);
-                long intStart = start.longValue();
-                if (intStart > Integer.MAX_VALUE) {
+                // Compare before converting to a long, because the conversion drops the upper bits
+                if (start.isNaN() || start.compareTo(Integer.MAX_VALUE) > 0) {
                     // Handle this case dynamically. Test case cbcl-subsequence-012
                     return super.makeFunctionCall(arguments);
                 }
-                if (intStart <= 0) {
+                if (start.compareTo(0) <= 0) {
                     return arguments[0];
                 }
-                return new TailExpression(arguments[0], (int) intStart);
+                return new TailExpression(arguments[0], (int) start.longValue());
             }
         } catch (Exception e) {
             // fall through  (for example, in 1.0 mode start can be a StringValue ...)

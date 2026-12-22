@@ -38,7 +38,11 @@ public class InsertBefore extends SystemFunction {
     @Override
     public Sequence call(XPathContext context, Sequence[] arguments) throws XPathException {
         NumericValue n = (NumericValue) arguments[1].head();
-        int pos = (int) n.longValue();
+        int pos = n.asSubscript();
+        if (pos == -1) {
+            // zero or negative: insert at the start; beyond the range of an int: insert at the end
+            pos = n.signum() <= 0 ? 1 : Integer.MAX_VALUE;
+        }
         return SequenceTool.toLazySequence(
                 new InsertIterator(arguments[0].iterate(), arguments[2].iterate(), pos));
     }

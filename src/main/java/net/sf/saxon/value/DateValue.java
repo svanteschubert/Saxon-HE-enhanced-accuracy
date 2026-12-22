@@ -19,6 +19,7 @@ import net.sf.saxon.transpile.CSharpReplaceBody;
 import net.sf.saxon.type.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.WeekFields;
 import java.util.Calendar;
@@ -463,37 +464,13 @@ public class DateValue extends GDateValue implements XPathComparable {
     @Override
     public DateValue add(DurationValue duration) throws XPathException {
         if (duration instanceof DayTimeDurationValue) {
-            BigDecimal seconds = duration.getTotalSeconds();
-            BigDecimal[] daysAndPartDays = seconds.divideAndRemainder(BigDecimalValue.SECONDS_PER_DAY);
-            boolean partDay = daysAndPartDays[1].signum() != 0;
-            long days = daysAndPartDays[0].longValue();
-            if (Math.abs(days) >= Integer.MAX_VALUE) {
-                throw new XPathException("Saxon limit: cannot add/subtract more than 2^31 days to a date");
-            }
-            boolean negative = duration.signum() < 0;
-            int julian = getJulianDayNumber();
-            DateValue d = dateFromJulianDayNumber(julian + (int)days);
-            if (partDay) {
-                if (negative) {
-                    d = yesterday(d.year, d.month, d.day);
-                }
-            }
+            // A part of a day counts only backwards: one second before midnight is the previous day
+            BigDecimal days = duration.getTotalSeconds().divide(BigDecimalValue.SECONDS_PER_DAY, 0, RoundingMode.FLOOR);
+            DateValue d = dateFromJulianDay(days.add(BigDecimal.valueOf(julianDay(year, month, day))));
             return new DateValue(d.year, d.month, d.day, getTimezoneInMinutes());
         } else if (duration instanceof YearMonthDurationValue) {
-            int months = ((YearMonthDurationValue) duration).getLengthInMonths();
-            int m = (month - 1) + months;
-            int y = year + m / 12;
-            m = m % 12;
-            if (m < 0) {
-                m += 12;
-                y -= 1;
-            }
-            m++;
-            int d = day;
-            while (!isValidDate(y, m, d)) {
-                d -= 1;
-            }
-            return new DateValue(y, m, d, getTimezoneInMinutes());
+            DateValue d = addMonths(year, month, day, ((YearMonthDurationValue) duration).getLengthInMonths());
+            return new DateValue(d.year, d.month, d.day, getTimezoneInMinutes());
         } else {
             throw new XPathException("Date arithmetic is not available for xs:duration, only for its subtypes")
                     .asTypeError().withErrorCode("XPTY0004");
@@ -555,6 +532,35 @@ public class DateValue extends GDateValue implements XPathComparable {
     }
 
     /**
+     * Add a number of months to a date. If the resulting month has fewer days, the result is its last day.
+     *
+     * @param year   the year
+     * @param month  the month (1-12)
+     * @param day    the day (1-31)
+     * @param months the number of months to be added (may be negative)
+     * @return the new date, with no timezone information set
+     * @throws XPathException if the year of the result is outside the range of an int
+     */
+
+    static DateValue addMonths(int year, int month, int day, int months) throws XPathException {
+        long total = year * 12L + (month - 1) + months;
+        long y = Math.floorDiv(total, 12L);
+        if (Math.abs(y) > Integer.MAX_VALUE) {
+            throw outOfRange();
+        }
+        int m = (int) Math.floorMod(total, 12L) + 1;
+        int d = day;
+        while (!isValidDate((int) y, m, d)) {
+            d -= 1;
+        }
+        return new DateValue((int) y, m, d);
+    }
+
+    private static XPathException outOfRange() {
+        return new XPathException("The date is outside the range that Saxon can handle", "FODT0001");
+    }
+
+    /**
      * Calculate the Julian day number at 00:00 on a given date. This algorithm is taken from
      * http://vsg.cape.com/~pbaum/date/jdalg.htm and
      * http://vsg.cape.com/~pbaum/date/jdalg2.htm
@@ -568,16 +574,36 @@ public class DateValue extends GDateValue implements XPathComparable {
      */
 
     public static int getJulianDayNumber(int year, int month, int day) {
-        int z = year - (month < 3 ? 1 : 0);
-        short f = monthData[month - 1];
-        if (z >= 0) {
-            return day + f + 365 * z + z / 4 - z / 100 + z / 400 + 1721118;
-        } else {
-            // for negative years, add 12000 years and then subtract the days!
-            z += 12000;
-            int j = day + f + 365 * z + z / 4 - z / 100 + z / 400 + 1721118;
-            return j - (365 * 12000 + 12000 / 4 - 12000 / 100 + 12000 / 400);  // number of leap years in 12000 years
+        return (int) julianDay(year, month, day);
+    }
+
+    /**
+     * Calculate the Julian day number as a long, because it does not fit into an int for all years.
+     * Rounding down, and not towards zero, makes the calculation correct for negative years, too.
+     */
+
+    static long julianDay(int year, int month, int day) {
+        long z = year - (month < 3 ? 1L : 0L);
+        return day + monthData[month - 1] + 365 * z
+                + Math.floorDiv(z, 4L) - Math.floorDiv(z, 100L) + Math.floorDiv(z, 400L) + 1721118;
+    }
+
+    private static final BigDecimal FIRST_JULIAN_DAY = BigDecimal.valueOf(julianDay(-Integer.MAX_VALUE, 1, 1));
+    private static final BigDecimal LAST_JULIAN_DAY = BigDecimal.valueOf(julianDay(Integer.MAX_VALUE, 12, 31));
+
+    /**
+     * Get the date of a calculated Julian day number
+     *
+     * @param julianDay the Julian day number, without a fractional part
+     * @return the date, with no timezone information set
+     * @throws XPathException if the year is outside the range of an int
+     */
+
+    static DateValue dateFromJulianDay(BigDecimal julianDay) throws XPathException {
+        if (julianDay.compareTo(FIRST_JULIAN_DAY) < 0 || julianDay.compareTo(LAST_JULIAN_DAY) > 0) {
+            throw outOfRange();
         }
+        return dateFromJulianDayNumber(julianDay.longValueExact());
     }
 
     /**
@@ -613,10 +639,10 @@ public class DateValue extends GDateValue implements XPathComparable {
             long y = 100 * (n - 49) + i + L;
             return new DateValue((int)y, (int)m, (int)d, NO_TIMEZONE, BuiltInAtomicType.DATE);
         } else {
-            // add 12000 years and subtract them again...
-            DateValue dt = dateFromJulianDayNumber(julianDayNumber +
-                                                           365 * 12000 + 12000 / 4 - 12000 / 100 + 12000 / 400);
-            return new DateValue(dt.year - 12000, dt.month, dt.day, dt.tzMinutes);
+            // add as many cycles of 400 years (146097 days) as needed, and subtract them again
+            long cycles = Math.floorDiv(julianDayNumber, 146097L);
+            DateValue dt = dateFromJulianDayNumber(Math.floorMod(julianDayNumber, 146097L));
+            return new DateValue((int) (dt.year + 400 * cycles), dt.month, dt.day, dt.tzMinutes);
         }
     }
 
@@ -646,12 +672,8 @@ public class DateValue extends GDateValue implements XPathComparable {
      */
 
     public static int getDayOfWeek(int year, int month, int day) {
-        int d = getJulianDayNumber(year, month, day);
-        d -= 2378500;   // 1800-01-05 - any Monday would do
-        while (d <= 0) {
-            d += 70000000;  // any sufficiently high multiple of 7 would do
-        }
-        return (d - 1) % 7 + 1;
+        // Julian day 2378501 is a Monday - any Monday would do
+        return (int) Math.floorMod(julianDay(year, month, day) - 2378501, 7L) + 1;
     }
 
     /**
@@ -667,7 +689,8 @@ public class DateValue extends GDateValue implements XPathComparable {
 
     @CSharpReplaceBody(code="return System.Globalization.ISOWeek.GetWeekOfYear(new System.DateTime(year, month, day));")
     public static int getWeekNumber(int year, int month, int day) {
-        LocalDate date = LocalDate.of(year, month, day);
+        // The calendar repeats every 400 years, and LocalDate does not support all years
+        LocalDate date = LocalDate.of(2000 + Math.floorMod(year, 400), month, day);
         return date.get(WeekFields.ISO.weekOfWeekBasedYear());
     }
 

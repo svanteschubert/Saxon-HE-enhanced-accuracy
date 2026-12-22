@@ -360,20 +360,18 @@ public class NumberSequenceFormatter extends Expression {
                             throw new XPathException("NaN");  // thrown to be caught
                         }
                         num = num.round(0);
-                        if (num.compareTo(Int64Value.MAX_LONG) > 0) {
-                            BigInteger bi = ((BigIntegerValue) Converter.convert(num, BuiltInAtomicType.INTEGER, rules).asAtomic()).asBigInteger();
-                            if (startValue != 1) {
-                                bi = bi.add(BigInteger.valueOf(startValue - 1));
-                            }
-                            vec.add(bi);
+                        if (num.compareTo(Int64Value.ZERO) < 0) {
+                            throw new XPathException("The numbers to be formatted must not be negative");
+                            // thrown to be caught
+                        }
+                        // Add the start value before choosing between Long and BigInteger, because the sum
+                        // can be outside the range of a long
+                        IntegerValue sum = ((IntegerValue) Converter.convert(num, BuiltInAtomicType.INTEGER, rules).asAtomic())
+                                .plus(new Int64Value((long) startValue - 1));
+                        if (sum instanceof Int64Value) {
+                            vec.add(sum.longValue());
                         } else {
-                            if (num.compareTo(Int64Value.ZERO) < 0) {
-                                throw new XPathException("The numbers to be formatted must not be negative");
-                                // thrown to be caught
-                            }
-                            long i = ((NumericValue) Converter.convert(num, BuiltInAtomicType.INTEGER, rules).asAtomic()).longValue();
-                            i += startValue - 1;
-                            vec.add(i);
+                            vec.add(sum.asBigInteger());
                         }
                     } catch (XPathException err) {
                         if (expr.backwardsCompatible) {

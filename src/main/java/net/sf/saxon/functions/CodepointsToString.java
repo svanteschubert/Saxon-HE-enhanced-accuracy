@@ -39,11 +39,12 @@ public class CodepointsToString extends SystemFunction implements Callable {
             if (nextInt == null) {
                 return tb;
             }
-            long next = nextInt.longValue();
-            if (next < 0 || next > Integer.MAX_VALUE || !checker.test((int) next)) {
-                throw new XPathException("codepoints-to-string(): invalid XML character [x" + Integer.toHexString((int) next) + ']', "FOCH0001");
+            int next = nextInt.asSubscript();
+            if (next == -1 || !checker.test(next)) {
+                throw new XPathException("codepoints-to-string(): invalid XML character [" +
+                        (next == -1 ? nextInt.getStringValue() : "x" + Integer.toHexString(next)) + ']', "FOCH0001");
             }
-            tb = tb.append((int) next);
+            tb = tb.append(next);
         }
     }
 

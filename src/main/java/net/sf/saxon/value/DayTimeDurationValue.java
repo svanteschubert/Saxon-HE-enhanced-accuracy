@@ -7,6 +7,7 @@
 
 package net.sf.saxon.value;
 
+import net.sf.saxon.expr.Calculator;
 import net.sf.saxon.expr.sort.AtomicMatchKey;
 import net.sf.saxon.expr.sort.XPathComparable;
 import net.sf.saxon.lib.StringCollator;
@@ -247,6 +248,13 @@ public final class DayTimeDurationValue extends DurationValue
     public DayTimeDurationValue multiply(BigDecimal factor) throws XPathException {
         BigDecimal secs = getTotalSeconds();
         BigDecimal product = secs.multiply(factor);
+        if (product.scale() < -BigDecimalValue.MAX_EXPONENT) {
+            throw new XPathException("Overflow when multiplying a duration by a number", "FODT0002");
+        }
+        if (product.scale() > BigDecimalValue.MAX_EXPONENT
+                && (long) product.precision() - product.scale() < -BigDecimalValue.MAX_EXPONENT) {
+            product = BigDecimal.ZERO;
+        }
         try {
             return new DayTimeDurationValue(product, BuiltInAtomicType.DAY_TIME_DURATION);
         } catch (IllegalArgumentException | ArithmeticException err) {
@@ -275,17 +283,26 @@ public final class DayTimeDurationValue extends DurationValue
         if (n == 0) {
             throw new XPathException("Cannot divide a duration by zero", "FODT0002");
         }
-        BigDecimal secs = getTotalSeconds();
-        BigDecimal product = secs.divide(BigDecimal.valueOf(n));
+        if (Double.isInfinite(n)) {
+            return new DayTimeDurationValue(BigDecimal.ZERO);
+        }
+        return divide(BigDecimal.valueOf(n));
+    }
+
+    /**
+     * Divide duration by a decimal, with the precision that applies to the division of decimals.
+     *
+     * @param n the number to divide by.
+     * @throws XPathException if the operand is zero, or if the resulting duration exceeds Saxon limits
+     */
+
+    @Override
+    public DayTimeDurationValue divide(BigDecimal n) throws XPathException {
         try {
-            return new DayTimeDurationValue(product, BuiltInAtomicType.DAY_TIME_DURATION);
-        } catch (IllegalArgumentException | ArithmeticException err) {
-            if (err.getCause() instanceof XPathException) {
-                throw (XPathException) err.getCause();
-            } else {
-                throw new XPathException("Overflow when dividing a duration by a number", err)
-                        .withErrorCode("FODT0002");
-            }
+            return new DayTimeDurationValue(Calculator.decimalDivide(
+                    new BigDecimalValue(getTotalSeconds()), new BigDecimalValue(n)).getDecimalValue());
+        } catch (XPathException e) {
+            throw e.replacingErrorCode("FOAR0001", "FODT0002").replacingErrorCode("FOAR0002", "FODT0002");
         }
     }
 
@@ -304,7 +321,7 @@ public final class DayTimeDurationValue extends DurationValue
             if (v2.signum() == 0) {
                 throw new XPathException("Divide by zero (durations)", "FOAR0001");
             }
-            return new BigDecimalValue(v1.divide(v2, 20, RoundingMode.HALF_EVEN));
+            return Calculator.decimalDivide(new BigDecimalValue(v1), new BigDecimalValue(v2));
         } else {
             throw new XPathException("Cannot divide two durations of different type", "XPTY0004");
         }

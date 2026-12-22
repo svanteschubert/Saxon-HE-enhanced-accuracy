@@ -427,7 +427,7 @@ public class DurationValue extends AtomicValue implements XPathComparable, Atomi
         int months = getMonths();
 
         BigDecimal[] dhms = getDaysHoursMinutesAndSeconds();
-        long days = dhms[0].abs().longValueExact();
+        BigDecimal days = dhms[0].abs().stripTrailingZeros();
         int hours = dhms[1].abs().intValueExact();
         int minutes = dhms[2].abs().intValueExact();
         BigDecimal seconds = dhms[3].abs();
@@ -439,8 +439,8 @@ public class DurationValue extends AtomicValue implements XPathComparable, Atomi
         if (months != 0) {
             sb.append(UnicodeString.fromLong(months)).append('M');
         }
-        if (days != 0) {
-            sb.append(UnicodeString.fromLong(days)).append('D');
+        if (days.signum() != 0) {
+            BigDecimalValue.decimalToUnicodeString(days, sb).append('D');
         }
         if (hours != 0 || minutes != 0 || seconds.signum() != 0) {
             sb.append('T');
@@ -476,7 +476,7 @@ public class DurationValue extends AtomicValue implements XPathComparable, Atomi
             case MONTH:
                 return Int64Value.makeIntegerValue(negative ? -getMonths() : getMonths());
             case DAY:
-                return Int64Value.makeIntegerValue(negative ? -getDays() : getDays());
+                return IntegerValue.makeIntegerValue(getDaysHoursMinutesAndSeconds()[0].toBigInteger());
             case HOURS:
                 return Int64Value.makeIntegerValue(negative ? -getHours() : getHours());
             case MINUTES:
@@ -546,7 +546,7 @@ public class DurationValue extends AtomicValue implements XPathComparable, Atomi
     }
 
     public int hashCode() {
-        return _months ^ getTotalSeconds().hashCode();
+        return _months ^ getTotalSeconds().stripTrailingZeros().hashCode(); // PT1S and PT1.0S are equal
     }
 
     /**
@@ -631,6 +631,18 @@ public class DurationValue extends AtomicValue implements XPathComparable, Atomi
      */
 
     public DurationValue divide(double factor) throws XPathException {
+        throw new XPathException("Only subtypes of xs:duration can be divided by a number", "XPTY0004").asTypeError();
+    }
+
+    /**
+     * Divide a duration by a decimal
+     *
+     * @param factor the number to divide by
+     * @return the result of the division
+     * @throws XPathException if an error is detected
+     */
+
+    public DurationValue divide(BigDecimal factor) throws XPathException {
         throw new XPathException("Only subtypes of xs:duration can be divided by a number", "XPTY0004").asTypeError();
     }
 

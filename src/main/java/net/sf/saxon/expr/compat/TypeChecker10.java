@@ -10,6 +10,7 @@ package net.sf.saxon.expr.compat;
 import net.sf.saxon.Configuration;
 import net.sf.saxon.expr.AtomicSequenceConverter;
 import net.sf.saxon.expr.Atomizer;
+import net.sf.saxon.expr.CastExpression;
 import net.sf.saxon.expr.Expression;
 import net.sf.saxon.expr.FirstItemExpression;
 import net.sf.saxon.expr.parser.*;
@@ -82,6 +83,11 @@ public class TypeChecker10 extends TypeChecker {
                 !th.isSubType(supplied.getItemType(), BuiltInAtomicType.DOUBLE)) {
             final RetainedStaticContext rsc = new RetainedStaticContext(config);
             Expression fn = SystemFunction.makeCall("number", rsc, supplied);
+            if (reqItemType.equals(BuiltInAtomicType.DOUBLE)) {
+                // The number() function of this fork can return xs:decimal or xs:integer
+                fn = new CastExpression(fn, BuiltInAtomicType.DOUBLE, false);
+                fn.setRetainedStaticContext(rsc);
+            }
             try {
                 return fn.typeCheck(visitor, config.getDefaultContextItemStaticInfo());
             } catch (XPathException err) {

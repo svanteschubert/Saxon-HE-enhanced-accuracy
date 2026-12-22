@@ -102,6 +102,17 @@ public class AccuracyRegressionTest {
         }
 
         @Test
+        @DisplayName("Equal quotients are equal, whatever their operands")
+        void equalQuotientsAreEqual() throws SaxonApiException {
+            // 13.0.3-BETA: false, because the number of digits depended on the operands
+            for (String quotient : new String[] {"5 div 15", "50 div 150", "0.5 div 1.5", "0.0001 div 0.0003", "1e30 div 3e30"}) {
+                Assertions.assertEquals("true", eval(quotient + " = 1 div 3"), quotient);
+            }
+            // stock Saxon-HE: false, because it keeps 20 and 18 decimal places
+            Assertions.assertEquals("true", eval("1.25 div 3 = 5 div 12"));
+        }
+
+        @Test
         @DisplayName("README invoice example: quantity * (price div baseQuantity)")
         void readmeInvoiceExample() throws SaxonApiException {
             // stock Saxon-HE: 333333333.333333333 - the error is already visible at 1e-9,

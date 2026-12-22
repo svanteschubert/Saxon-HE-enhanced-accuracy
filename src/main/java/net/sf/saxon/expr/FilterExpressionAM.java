@@ -365,8 +365,7 @@ public class FilterExpressionAM extends BinaryExpression
                 if (predicateValue.itemAt(0) instanceof NumericValue) {
                     for (Item it : predicateValue.asIterable()) {
                         if (it instanceof NumericValue) {
-                            if (((NumericValue) it).isWholeNumber()
-                                    && ((NumericValue) it).longValue() == position) {
+                            if (((NumericValue) it).asSubscript() == position) {
                                 result.put(pair.key(), pair.value());
                                 break;
                             }
@@ -401,8 +400,7 @@ public class FilterExpressionAM extends BinaryExpression
                 if (predicateValue.itemAt(0) instanceof NumericValue) {
                     for (Item it : predicateValue.asIterable()) {
                         if (it instanceof NumericValue) {
-                            if (((NumericValue) it).isWholeNumber()
-                                    && ((NumericValue) it).longValue() == position) {
+                            if (((NumericValue) it).asSubscript() == position) {
                                 result = result.append(member);
                                 break;
                             }

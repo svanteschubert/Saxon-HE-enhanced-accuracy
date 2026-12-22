@@ -591,7 +591,7 @@ public final class AxisGetExpression extends UnaryExpression implements Generali
                                     if (key instanceof IntegerValue) {
                                         subscript = ((IntegerValue) key).asSubscript();
                                     } else if (((NumericValue) key).isWholeNumber()) {
-                                        subscript = (int) ((NumericValue) key).longValue();
+                                        subscript = ((NumericValue) key).asSubscript();
                                     } else {
                                         return EmptyIterator.INSTANCE;
                                     }
@@ -608,7 +608,7 @@ public final class AxisGetExpression extends UnaryExpression implements Generali
                                 if (it instanceof IntegerValue) {
                                     matchKeys.add(((IntegerValue) it).asSubscript());
                                 } else if (it instanceof NumericValue && ((NumericValue) it).isWholeNumber()) {
-                                    matchKeys.add((int) ((NumericValue) it).longValue());
+                                    matchKeys.add(((NumericValue) it).asSubscript());
                                 }
                             }
                             List<Item> result = new ArrayList<>();

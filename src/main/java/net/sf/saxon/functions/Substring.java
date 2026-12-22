@@ -88,7 +88,8 @@ public class Substring extends SystemFunction implements Callable {
             } else if (start.compareTo(slength) > 0) {
                 return StringValue.EMPTY_STRING;
             } else {
-                lstart = Math.round(start.getDoubleValue());
+                // 0.1 is positive, but rounds to position 0
+                lstart = Math.max(1, Math.round(start.getDoubleValue()));
             }
         }
 
@@ -130,7 +131,11 @@ public class Substring extends SystemFunction implements Callable {
                 return StringValue.EMPTY_STRING;
             } else {
                 double dstart = start.getDoubleValue();
-                lstart = Double.isInfinite(dstart) ? -Integer.MAX_VALUE : Math.round(dstart);
+                if (Double.isInfinite(dstart)) {
+                    // -INF plus any length is -INF or NaN, so no position qualifies
+                    return StringValue.EMPTY_STRING;
+                }
+                lstart = Math.round(dstart);
             }
         }
 
@@ -148,28 +153,16 @@ public class Substring extends SystemFunction implements Callable {
                 return StringValue.EMPTY_STRING;
             }
             double dlen = len.getDoubleValue();
-            if (Double.isInfinite(dlen)) {
-                llen = Integer.MAX_VALUE;
-            } else {
-                llen = Math.round(len.getDoubleValue());
-            }
+            llen = Double.isInfinite(dlen) ? Long.MAX_VALUE : Math.round(dlen);
         }
-        long lend = lstart + llen;
-        if (lend < lstart) {
-            return StringValue.EMPTY_STRING;
-        }
+        // The first position after the substring. All positions are long values, because they
+        // can be outside the range of an int; here lstart is known to be <= slength.
+        long lend = lstart > 0 && llen > slength ? slength + 1 : lstart + llen;
 
-        int a1 = (int) lstart - 1;
-        if (a1 >= slength) {
+        long a1 = Math.max(1, lstart) - 1;
+        long a2 = Math.max(1, Math.min(slength + 1, lend)) - 1;
+        if (a1 >= a2) {
             return StringValue.EMPTY_STRING;
-        }
-        long a2 = Math.min(slength, (int) lend - 1);
-        if (a1 < 0) {
-            if (a2 < 0) {
-                return StringValue.EMPTY_STRING;
-            } else {
-                a1 = 0;
-            }
         }
         return new StringValue(sv.getContent().substring(a1, a2));
     }

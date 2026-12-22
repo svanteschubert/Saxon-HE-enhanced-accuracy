@@ -157,7 +157,9 @@ public class FunctionLookup extends ContextAccessorFunction {
         XPathContext c = boundContext == null ? context : boundContext;
         QNameValue qname = (QNameValue) arguments[0].head();
         IntegerValue arity = (IntegerValue) arguments[1].head();
-        FunctionItem fi = lookup(qname.getStructuredQName(), (int) arity.longValue(), c);
+        // -1 stands for an arity that no function can have
+        int arityValue = arity.signum() == 0 ? 0 : arity.asSubscript();
+        FunctionItem fi = arityValue == -1 ? null : lookup(qname.getStructuredQName(), arityValue, c);
         if (fi == null) {
             return EmptySequence.INSTANCE;
         }
@@ -166,7 +168,7 @@ public class FunctionLookup extends ContextAccessorFunction {
             fi = ((ContextAccessorFunction) fi).bindContext(c);
         }
         ExportAgent agent = new FunctionLookupExportAgent(this, qname, arity);
-        return new UserFunctionReference.BoundUserFunction(fi, (int) arity.longValue(), target, agent, c.getController());
+        return new UserFunctionReference.BoundUserFunction(fi, arityValue, target, agent, c.getController());
     }
 
     public static class FunctionLookupExportAgent implements ExportAgent {
