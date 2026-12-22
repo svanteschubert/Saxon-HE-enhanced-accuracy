@@ -8,6 +8,7 @@
 package net.sf.saxon.type.gnode;
 
 import net.sf.saxon.om.StructuredQName;
+import net.sf.saxon.type.Schema;
 
 /**
  * Marker interface for schema-element() and schema-attribute() node types
@@ -15,5 +16,7 @@ import net.sf.saxon.om.StructuredQName;
 public interface SchemaNodeTest {
 
     StructuredQName getNodeName();
+
+    Schema getSchema();
 }
 

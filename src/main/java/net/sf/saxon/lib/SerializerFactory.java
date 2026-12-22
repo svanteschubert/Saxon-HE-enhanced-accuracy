@@ -242,7 +242,7 @@ public class SerializerFactory {
         if (result instanceof UnicodeWriterResult) {
             uWriter = ((UnicodeWriterResult) result).getUnicodeWriter();
         } else if (result instanceof StreamResult) {
-            expandedResult = new ExpandedStreamResult(getConfiguration(), (StreamResult)result, props);
+            expandedResult = new ExpandedStreamResult(config, (StreamResult)result, props);
         }
         if (result instanceof StreamResult || result instanceof UnicodeWriterResult) {
 
@@ -255,7 +255,7 @@ public class SerializerFactory {
             SequenceReceiver target;
             String method = props.getProperty(OutputKeys.METHOD);
             if (method == null) {
-                return newUncommittedSerializer(result, new Sink(pipe), params);
+                return saveExpandedResult(newUncommittedSerializer(result, new Sink(pipe), params), expandedResult);
             }
 
             Emitter emitter = null;
@@ -281,6 +281,7 @@ public class SerializerFactory {
                         uWriter = expandedResult.obtainUnicodeWriter();
                         emitter.setMustClose(expandedResult.isMustCloseAfterUse());
                     }
+
                     emitter.setUnicodeWriter(uWriter);
                     target = createXMLSerializer((XMLEmitter) emitter, params);
                     break;
@@ -333,7 +334,7 @@ public class SerializerFactory {
                     }
                     CharacterMapExpander characterMapExpander = makeCharacterMapExpander(pipe, props, charMapIndex);
                     ProxyReceiver normalizer = makeUnicodeNormalizer(pipe, props);
-                    return customizeJSONSerializer(js, props, characterMapExpander, normalizer);
+                    return saveExpandedResult(customizeJSONSerializer(js, props, characterMapExpander, normalizer), expandedResult);
 
                 }
                 case "adaptive": {
@@ -348,7 +349,7 @@ public class SerializerFactory {
                     }
                     CharacterMapExpander characterMapExpander = makeCharacterMapExpander(pipe, props, charMapIndex);
                     ProxyReceiver normalizer = makeUnicodeNormalizer(pipe, props);
-                    return customizeAdaptiveSerializer(je, props, characterMapExpander, normalizer);
+                    return saveExpandedResult(customizeAdaptiveSerializer(je, props, characterMapExpander, normalizer), expandedResult);
                 }
                 default: {
                     if (method.startsWith("{")) {
@@ -375,7 +376,7 @@ public class SerializerFactory {
                             emitter.setUnicodeWriter(uWriter);
                             target = params.makeSequenceNormalizer(emitter);
                         } else {
-                            return params.makeSequenceNormalizer(userReceiver);
+                            return saveExpandedResult(params.makeSequenceNormalizer(userReceiver), expandedResult);
                         }
                     }
                 }
@@ -386,12 +387,19 @@ public class SerializerFactory {
             }
             //target = new RegularSequenceChecker(target); // add this back in for diagnostics only
             target.setSystemId(result.getSystemId());
-            return target;
+
+            return saveExpandedResult(target, expandedResult);
         } else {
             // Handle results other than StreamResult: these generally do not involve serialization
             return getReceiverForNonSerializedResult(result, props, pipe);
-
         }
+    }
+
+    private Receiver saveExpandedResult(Receiver receiver, ExpandedStreamResult result) {
+        if (result != null) {
+            return new ProxyReceiverWithExpandedStreamResult(receiver, result);
+        }
+        return receiver;
     }
 
     @CSharpReplaceBody(code="return false;")

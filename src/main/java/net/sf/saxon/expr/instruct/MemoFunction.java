@@ -214,9 +214,11 @@ public class MemoFunction extends UserFunction {
                 }
                 Genre g0 = it0.getGenre();
 
-                if (g0 == Genre.XNODE) {
-                    if (it1 instanceof NodeSurrogate) {
-                        return ((NodeSurrogate)it1).getObject().apply((NodeInfo)it0);
+                if (it0 instanceof NodeInfo n0) {
+                    if (it1 instanceof NodeSurrogate surrogate) {
+                        return surrogate.getObject().apply(n0);
+                    } else if (it1 instanceof NodeInfo n1) {
+                        return n0.isSameNodeInfo(n1);
                     } else {
                         return false;
                     }

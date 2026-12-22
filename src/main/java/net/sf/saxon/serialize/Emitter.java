@@ -7,6 +7,7 @@
 
 package net.sf.saxon.serialize;
 
+import net.sf.saxon.event.Abortable;
 import net.sf.saxon.event.ReceiverOption;
 import net.sf.saxon.event.ReceiverWithOutputProperties;
 import net.sf.saxon.event.SequenceReceiver;
@@ -17,6 +18,7 @@ import net.sf.saxon.serialize.charcode.CharacterSet;
 import net.sf.saxon.serialize.charcode.UTF16CharacterSet;
 import net.sf.saxon.serialize.charcode.UTF8CharacterSet;
 import net.sf.saxon.str.UnicodeWriter;
+import net.sf.saxon.trans.UncheckedXPathException;
 import net.sf.saxon.trans.XPathException;
 
 import java.io.IOException;
@@ -38,12 +40,13 @@ import java.util.Properties;
  * bridge to a Writer or OutputStream.</p>
  */
 
-public abstract class Emitter extends SequenceReceiver implements ReceiverWithOutputProperties {
+public abstract class Emitter extends SequenceReceiver implements Abortable, ReceiverWithOutputProperties {
     protected UnicodeWriter writer;
     protected Properties outputProperties;
     protected CharacterSet characterSet;
     protected boolean allCharactersEncodable = false;
     private boolean mustClose = false;
+    protected boolean aborted = false;
 
     public Emitter() {
         super(null);
@@ -90,10 +93,22 @@ public abstract class Emitter extends SequenceReceiver implements ReceiverWithOu
      * Set a flag indicating that the unicode writer must be closed after use. This will
      * generally be true if the writer was created by Saxon, and false if it was supplied
      * by the user
-     * @param mustClose true if the unicode writer is to be closed after use.
+     * @param mustClose true if the Unicode writer is to be closed after use.
      */
     public void setMustClose(boolean mustClose) {
         this.mustClose = mustClose;
+    }
+
+    @Override
+    public void abort() {
+        aborted = true;
+        if (writer != null) {
+            try {
+                writer.close();
+            } catch (IOException e) {
+                throw new UncheckedXPathException(e);
+            }
+        }
     }
 
     /**

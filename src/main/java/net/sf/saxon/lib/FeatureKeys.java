@@ -2112,6 +2112,8 @@ public abstract class FeatureKeys {
     *                to all protocols (which is the default). The value "" (empty string) disallows
     *                all external resource access. (The format is thus the same as for 
     *                <code>XMLConstants.ACCESS_EXTERNAL_SCHEMA</code> and similar attributes.)
+    *                The special value "#none" can also be used to explicitly disallow all external resource
+    *                access.
     *            </p>
     *            <p>The value constrains access by Saxon to resources including the following:</p>
     *            
@@ -2142,8 +2144,8 @@ public abstract class FeatureKeys {
     *            to a location is always under user/application control, so Saxon imposes no restrictions.</p>
     *            <p>The format is the same as for <code>XMLConstants.ACCESS_EXTERNAL_SCHEMA</code>: either <code>"all"</code> to allow
     *                all schemes/protocols, or a comma-separated list of scheme names such as <code>"http"</code>, <code>"file"</code>, <code>"ftp"</code>.
-    *                For a JAR file scheme, use the format <code>"jar:<i>scheme</i>"</code>, for example <code>"jar:file"</code>. A zero-length
-    *                string disallows all schemes.</p>
+    *                For a JAR file scheme, use the format <code>"jar:<i>scheme</i>"</code>, for example <code>"jar:file"</code>.
+    *                Using the empty string (<code>""</code>), or the special value <code>"#none"</code>, disallows all schemes.</p>
     *            <p>Setting this property for a Saxon Configuration causes the existing configuration-level <code>ResourceResolver</code>
     *            to be front-ended with a preprocessing filter that checks the URI, and then passes it on to the existing resolver
     *            if OK. In consequence, setting the property multiple times is cumulative; a URI is allowed only if it permitted

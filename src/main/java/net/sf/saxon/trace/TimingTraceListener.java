@@ -162,7 +162,7 @@ public class TimingTraceListener implements TraceListener {
     /*@NotNull*/
     protected PreparedStylesheet getStyleSheet() throws XPathException {
         InputStream in = getStylesheetInputStream();
-        StreamSource ss = new StreamSource(in, "profile.xsl");
+        StreamSource ss = new StreamSource(in, stylesheet==null ? "profile.xsl" : stylesheet.toString());
 
         CompilerInfo info = config.getDefaultXsltCompilerInfo();
         PreparedStylesheet pss = Compilation.compileSingletonPackage(config, info, ss);

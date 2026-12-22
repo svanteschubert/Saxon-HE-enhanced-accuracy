@@ -8,6 +8,7 @@
 package net.sf.saxon.functions;
 
 import net.sf.saxon.event.PipelineConfiguration;
+import net.sf.saxon.event.ProxyReceiverWithExpandedStreamResult;
 import net.sf.saxon.event.Receiver;
 import net.sf.saxon.event.SequenceCopier;
 import net.sf.saxon.expr.Callable;
@@ -526,6 +527,7 @@ public class Serialize extends SystemFunction implements Callable {
             PackageData pack = getRetainedStaticContext().getPackageData();
             pipe.setHostLanguage(pack.getHostLanguage(), pack.getHostLanguageVersion());
             Receiver out = sf.getReceiver(result, params, pipe);
+            out = ProxyReceiverWithExpandedStreamResult.eliminate(out);
             SequenceCopier.copySequence(iter, out);
             return new StringValue(builder.toString());
         } catch (XPathException e) {

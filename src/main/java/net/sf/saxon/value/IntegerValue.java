@@ -69,7 +69,7 @@ public abstract class IntegerValue extends DecimalValue {
      */
 
     public static IntegerValue makeIntegerValue(/*@NotNull*/ BigInteger value) {
-        if (value.compareTo(BigIntegerValue.MAX_LONG) > 0 || value.compareTo(BigIntegerValue.MIN_LONG) < 0) {
+        if (value.compareTo(BigIntegerValue.MAX_LONG) > 0 || value.compareTo(BigIntegerValue.MIN_LONG) <= 0) {
             return new BigIntegerValue(value);
         } else {
             return Int64Value.makeIntegerValue(value.longValue());

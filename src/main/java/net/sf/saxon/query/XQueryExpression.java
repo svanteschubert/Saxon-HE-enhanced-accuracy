@@ -9,10 +9,7 @@ package net.sf.saxon.query;
 
 import net.sf.saxon.Configuration;
 import net.sf.saxon.Controller;
-import net.sf.saxon.event.ComplexContentOutputter;
-import net.sf.saxon.event.Outputter;
-import net.sf.saxon.event.PipelineConfiguration;
-import net.sf.saxon.event.Receiver;
+import net.sf.saxon.event.*;
 import net.sf.saxon.expr.*;
 import net.sf.saxon.expr.elab.PullEvaluator;
 import net.sf.saxon.expr.elab.PushEvaluator;
@@ -494,6 +491,7 @@ public class XQueryExpression implements Location, ExpressionOwner, TraceableCom
             PipelineConfiguration pipe = controller.makePipelineConfiguration();
             pipe.setHostLanguage(HostLanguage.XQUERY, getPackageData().getHostLanguageVersion());
             out = sf.getReceiver(result, new SerializationProperties(actualProperties), pipe);
+            out = ProxyReceiverWithExpandedStreamResult.eliminate(out);
         }
 
         ComplexContentOutputter dest = new ComplexContentOutputter(out);

@@ -682,6 +682,11 @@ public class TransformFn extends SystemFunction implements Callable {
                     break;
                 case "source-location":
                     sourceLocation = head.getStringValue();
+                    try {
+                        sourceLocation = ResolveURI.makeAbsolute(sourceLocation, getStaticBaseUriString()).toString();
+                    } catch (URISyntaxException e) {
+                        throw new XPathException("Invalid source-location: " + sourceLocation, e);
+                    }
                     break;
                 case "initial-template":
                     initialTemplate = new QName(((QNameValue) head).getStructuredQName());

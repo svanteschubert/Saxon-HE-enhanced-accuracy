@@ -339,6 +339,22 @@ public class ConfigurationReader implements Receiver {
         for (AttributeInfo a : atts) {
             String name = a.getNodeName().getLocalPart();
             String value = a.getValue();
+
+            if (a.getNodeName().getNamespaceUri().isEmpty()) {
+                // Special case for allowedProtocols which (unfortunately) uses empty string as a value
+                if ("allowedProtocols".equals(a.getNodeName().getLocalPart())) {
+                    if (value.isEmpty()) {
+                        props.setProperty(name, "#none"); // Translate into our magic value for none
+                    } else {
+                        props.setProperty(name, value);
+                    }
+                } else {
+                    if (!value.isEmpty()) {
+                        props.setProperty(name, value);
+                    }
+                }
+            }
+
             if (!value.isEmpty() && a.getNodeName().getNamespaceUri().isEmpty()) {
                 props.setProperty(name, value);
             }

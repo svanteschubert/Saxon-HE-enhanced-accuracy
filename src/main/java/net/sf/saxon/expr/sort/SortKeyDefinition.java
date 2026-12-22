@@ -11,6 +11,7 @@ import net.sf.saxon.Configuration;
 import net.sf.saxon.Version;
 import net.sf.saxon.expr.*;
 import net.sf.saxon.expr.parser.ContextItemStaticInfo;
+import net.sf.saxon.expr.parser.ExpressionTool;
 import net.sf.saxon.expr.parser.ExpressionVisitor;
 import net.sf.saxon.expr.parser.RebindingMap;
 import net.sf.saxon.lib.StringCollator;
@@ -412,6 +413,7 @@ public class SortKeyDefinition extends PseudoExpression {
         sk2.backwardsCompatible = backwardsCompatible;
         sk2.finalComparator = finalComparator;
         sk2.setContextForSortKey = setContextForSortKey;
+        ExpressionTool.copyLocationInfo(this, sk2);
         return sk2;
     }
 

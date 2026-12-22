@@ -69,14 +69,16 @@ public class StandardModuleURIResolver implements ModuleURIResolver {
      * Resolve a module URI and associated location hints.
      * <p>The logic of this is as follows:</p>
      * <ol>
-     *     <li>First, call the configuration-level ResourceResolver to resolve the module URI
+     *     <li>First, attempt to resolve each of the supplied location hints in turn,
+     *     using first the configuration-level ResourceResolver and then the fallback DirectResourceResolver,
+     *     via the method resolveLocationHint, which can be overridden in a subclass. If a resource is
+     *     located at any of the hint locations, add it to a list and return that list when all of
+     *     the locations have been checked.
+     *     <li>Second, if none of the hints located a resource, or if no hints were provided,
+     *     call the configuration-level ResourceResolver to resolve the module URI
      *     as a namespace (via the method resolveModuleURI, which can be overridden in a subclass).
      *     </li>
-     *     <li>If this returns null and there are no location hints, throw XQST0059.</li>
-     *     <li>Otherwise attempt to resolve each of the supplied location hints in turn,
-     *     using first the configuration-level ResourceResolver and then the fallback DirectResourceResolver,
-     *     via the method resolveLocationHint, which can be overridden in a subclass. Return an array containing
-     *     any non-null results; if there are none, throw XQST0059.</li>
+     *     <li>If both those methods fail to locate a resource, throw XQST0059.</li>
      * </ol>
      *
      * @param moduleURI The module namespace URI of the module to be imported; or null when
@@ -94,6 +96,22 @@ public class StandardModuleURIResolver implements ModuleURIResolver {
 
     @Override
     public StreamSource[] resolve(String moduleURI, String baseURI, String[] locations) throws XPathException {
+        if (locations.length > 0) {
+            // One or more locations given: import modules from all these locations
+            List<StreamSource> moduleSources = new ArrayList<>();
+
+            for (String hint : locations) {
+                StreamSource ss = resolveLocationHint(baseURI, hint);
+                if (ss != null && ss.getInputStream() != null) {
+                    moduleSources.add(ss);
+                }
+            }
+
+            if (!moduleSources.isEmpty()) {
+                return moduleSources.toArray(new StreamSource[]{});
+            }
+        }
+
         if (config == null) {
             throw new NullPointerException("No Configuration available in StandardModuleResolver");
         }
@@ -101,23 +119,9 @@ public class StandardModuleURIResolver implements ModuleURIResolver {
         if (source != null) {
             return new StreamSource[]{source};
         }
-        if (locations.length == 0) {
-            throw new XPathException("Cannot locate module for namespace " + moduleURI)
-                    .withErrorCode("XQST0059").asStaticError();
-        }
 
-        // One or more locations given: import modules from all these locations
-
-        List<StreamSource> moduleSources = new ArrayList<>();
-
-        for (String hint : locations) {
-            StreamSource ss = resolveLocationHint(baseURI, hint);
-            if (ss != null) {
-                moduleSources.add(ss);
-            }
-        }
-
-        return moduleSources.toArray(new StreamSource[]{});
+        throw new XPathException("Cannot locate module for namespace " + moduleURI)
+                .withErrorCode("XQST0059").asStaticError();
     }
 
     /**
@@ -132,10 +136,13 @@ public class StandardModuleURIResolver implements ModuleURIResolver {
             if (config != null) {
                 ResourceRequest rr = new ResourceRequest();
                 rr.uri = moduleURI;
-                rr.uriIsNamespace = true;
+                // This is a namespace of sorts, but for a module namespace, it also functions as the
+                // URI of last resort. If uriIsNamespace is true, the DirectResourceResolver summarily
+                // returns null. We don't want that behavior, so we're going to lie a little.
+                rr.uriIsNamespace = false;
                 rr.baseUri = baseURI;
                 rr.nature = ResourceRequest.XQUERY_NATURE;
-                source = config.getResourceResolver().resolve(rr);
+                source = rr.resolve(config.getResourceResolver(), new DirectResourceResolver(config));
             }
             if (source != null) {
                 return toStreamSource(source);

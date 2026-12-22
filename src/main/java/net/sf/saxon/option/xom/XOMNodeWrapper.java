@@ -487,11 +487,15 @@ public class XOMNodeWrapper extends AbstractNodeWrapper implements SiblingCounti
         }
         int count = parenti.getChildCount();
         if (index != -1) {
-            if ((index + 1) < count) {
-                return makeWrapper(parenti.getChild(index + 1), docWrapper, parent, index + 1);
-            } else {
-                return null;
+            while (index + 1 < count) {
+                Node child = parenti.getChild(index + 1);
+                if (child instanceof DocType) {
+                    index = index + 1;
+                } else {
+                    return makeWrapper(child, docWrapper, parent, index + 1);
+                }
             }
+            return null;
         }
         index = parenti.indexOf(node);
         if (index + 1 < count) {
@@ -507,11 +511,15 @@ public class XOMNodeWrapper extends AbstractNodeWrapper implements SiblingCounti
             return null;
         }
         if (index != -1) {
-            if ((index - 1) > 0) {
-                return makeWrapper(parenti.getChild(index - 1), docWrapper, parent, index - 1);
-            } else {
-                return null;
+            while (index - 1 > 0) {
+                Node child = parenti.getChild(index - 1);
+                if (child instanceof DocType) {
+                    index = index - 1;
+                } else {
+                    return makeWrapper(child, docWrapper, parent, index - 1);
+                }
             }
+            return null;
         }
         index = parenti.indexOf(node);
         if (index - 1 > 0) {

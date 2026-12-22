@@ -22,11 +22,13 @@ import net.sf.saxon.trans.XPathException;
 import net.sf.saxon.trans.XsltController;
 import net.sf.saxon.tree.tiny.TinyBuilder;
 import net.sf.saxon.value.Cardinality;
+import org.xmlresolver.utils.URIUtils;
 
 import javax.xml.transform.Source;
 import javax.xml.transform.SourceLocator;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamSource;
 import java.net.URI;
 import java.net.URISyntaxException;
 
@@ -264,6 +266,10 @@ public class DocumentFn extends SystemFunction implements Callable {
                 return null;
             }
 
+            if (source instanceof StreamSource ss && (ss.getInputStream() != null || ss.getReader() != null)) {
+                options = options.withPleaseCloseAfterUse(true);
+            }
+
             //System.err.println("URI resolver returned " + source.getClass() + " " + source.getSystemId());
             source = config.getSourceResolver().resolveSource(source, options, config);
             //System.err.println("Resolved source " + source.getClass() + " " + source.getSystemId());
@@ -409,12 +415,51 @@ public class DocumentFn extends SystemFunction implements Callable {
 
         ResourceRequest request = new ResourceRequest();
         request.relativeUri = href;
+        request.uri = href;
+
         if (baseURI != null) {
+            // Allow request.baseURI to be "" (a same document reference, maybe?)
+            // Tests will fail if we unconditionally make it null in this case. So don't.
             request.baseUri = baseURI;
-            request.uri = documentKey;
-        } else {
-            request.uri = href;
+            if (!baseURI.isEmpty()) {
+                // In principle, it would be better to leave the uri relative, but historically, the
+                // DocumentKey (which is always absolute) was used, and the ResourceRequest contract
+                // says that the uri is absolute...
+                // Also: if the href is "", then this is a "same document reference" and the URI
+                // should *be* the base URI.
+                try {
+                    if (href.isEmpty()) {
+                        request.uri = baseURI;
+                    } else {
+                        // Use URIUtils (not URI.resolve) because URIUtils handles jar:file: URIs correctly.
+                        request.uri = URIUtils.resolve(new URI(baseURI), href).toString();
+                    }
+                } catch (Exception ex) {
+                    // Nevermind, just leave it relative
+                }
+            }
         }
+
+        // Finally, irrespective of all else, the request.uri *MUST* be absolute.
+        try {
+            // If the documentKey is null, then this is a collection URI and the check above
+            // for baseURI==null will already have caught it if it isn't already absolute.
+            if (documentKey != null) {
+                // If the request.uri hasn't been made absolute against some base URI,
+                // because the base URI is null or "", then use the documentKey (which *is*
+                // an absolute URI) as the base URI of last resort.
+                request.uri = new URI(documentKey).resolve(request.uri).toString();
+            }
+        } catch (IllegalArgumentException ex) {
+            // If the href is an utterly invalid URI (such as ":/", which occurs in one of the tests),
+            // just use the documentKey. This is all going to go pear shaped somewhere else anyway.
+            request.uri = documentKey;
+        } catch (URISyntaxException e) {
+            // It seems unlikely that a malformed URI could have leaked this far, but
+            // if it has, we're just going to ignore it. Yes, it'll fail later, but it
+            // was always going to.
+        }
+
         request.nature = ResourceRequest.XML_NATURE;
         request.purpose = ResourceRequest.ANY_PURPOSE;
         try {
@@ -430,9 +475,9 @@ public class DocumentFn extends SystemFunction implements Callable {
             throw err;
         } catch (Exception ex) {
             XPathException de = new XPathException("Exception thrown by resource resolver resolving `"
-                                                           + href
-                                                           + (baseURI == null || baseURI.isEmpty() ? "" : "` with base URI `" + baseURI) + "`",
-                                                   ex);
+                    + href
+                    + (baseURI == null || baseURI.isEmpty() ? "" : "` with base URI `" + baseURI) + "`",
+                    ex);
             if (config.getBooleanProperty(Feature.TRACE_EXTERNAL_FUNCTIONS)) {
                 ex.printStackTrace();
             }

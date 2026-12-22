@@ -305,7 +305,7 @@ public class XMLIndenter extends ProxyReceiver {
 
     @Override
     public void endDocument() throws XPathException {
-        if (afterEndTag) {
+        if (afterEndTag && !emitter.aborted) {
             emitter.characters(StringConstants.NEWLINE, Loc.NONE, ReceiverOption.NONE);  // if permitted, output a trailing newline, for tidier console output
         }
         super.endDocument();

@@ -176,6 +176,9 @@ public class XMLEmitter extends Emitter {
      */
 
     protected void openDocument() throws XPathException {
+        if (aborted) {
+            return;
+        }
         assert writer != null;
 //        if (writer == null) {
 //            makeWriter();
@@ -399,15 +402,17 @@ public class XMLEmitter extends Emitter {
     @Override
     public void close() throws XPathException {
         // if nothing has been written, we should still create the file and write an XML declaration
-        if (!started) {
-            openDocument();
-        }
-        try {
-            if (writer != null) {
-                writer.flush();
+        if (!aborted) {
+            if (!started) {
+                openDocument();
             }
-        } catch (java.io.IOException err) {
-            throw new XPathException("Failure writing to " + getSystemId(), err);
+            try {
+                if (writer != null) {
+                    writer.flush();
+                }
+            } catch (java.io.IOException err) {
+                throw new XPathException("Failure writing to " + getSystemId(), err);
+            }
         }
         super.close();
     }

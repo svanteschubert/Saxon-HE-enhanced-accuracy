@@ -102,7 +102,8 @@ public class CatalogResourceResolver implements
             return null;
         }
 
-        org.xmlresolver.ResourceRequest xmlreq = xmlResolver.getRequest(request.uri, request.baseUri, request.nature, request.purpose);
+        String href = request.relativeUri == null ? request.uri : request.relativeUri;
+        org.xmlresolver.ResourceRequest xmlreq = xmlResolver.getRequest(href, request.baseUri, request.nature, request.purpose);
         if (ResourceRequest.EXTERNAL_ENTITY_NATURE.equals(request.nature)) {
             xmlreq.setEntityName(request.entityName);
             xmlreq.setPublicId(request.publicId);
@@ -177,6 +178,7 @@ public class CatalogResourceResolver implements
             if (xmlResolver != null) {
                 org.xmlresolver.ResourceRequest xmlreq = xmlResolver.getRequest(systemId, baseURI,
                         ResolverConstants.EXTERNAL_ENTITY_NATURE, ResolverConstants.ANY_PURPOSE);
+                xmlreq.setPublicId(publicId);
                 ResourceResponse resp = xmlResolver.resolve(xmlreq);
                 if (resp.isResolved()) {
                     InputSource source = new InputSource(resp.getInputStream());

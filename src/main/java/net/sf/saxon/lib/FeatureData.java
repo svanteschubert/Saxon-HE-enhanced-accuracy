@@ -15,279 +15,290 @@ package net.sf.saxon.lib;
 // If you edit this file, your edits WILL BE TERMINATED with
 // extreme prejudice by the next build.
 
+import java.util.stream.Collectors;
+
 public class FeatureData {
     public String uri;
     public int code;
     public String editions;
     public Class<?> type;
     public Object defaultValue;
+    public final FeatureConfig configFileDetails;
     
-    public FeatureData(String uri, int code, String editions, Class<?> type, Object defaultValue) {
+    public FeatureData(String uri, int code, String editions, Class<?> type, Object defaultValue, FeatureConfig configFileDetails) {
         this.uri = uri;
         this.code = code;
         this.editions = editions;
         this.type = type;
         this.defaultValue = defaultValue;
+        this.configFileDetails = configFileDetails;
     }
 
     public static java.util.List<FeatureData> featureList = new java.util.ArrayList<>();
-    
-    public static void init() {
+    public static java.util.Map<String, FeatureData> featuresByUri = new java.util.HashMap<>();
+
+    public static synchronized void init() {
+        if (!featureList.isEmpty()) {
+            return;
+        }
             
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-external-functions", 1, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-external-functions", 1, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "allowExternalFunctions")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-multithreading", 2, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-multithreading", 2, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "allowMultiThreading")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-old-java-uri-format", 3, "PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allow-old-java-uri-format", 3, "PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "allowOldJavaUriFormat")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowSyntaxExtensions", 4, "PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowSyntaxExtensions", 4, "PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "allowSyntaxExtensions")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/assertionsCanSeeComments", 5, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/assertionsCanSeeComments", 5, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xsd", "assertionsCanSeeComments")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/collation-uri-resolver", 6, "HE PE EE", net.sf.saxon.lib.CollationURIResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/collation-uri-resolver", 6, "HE PE EE", net.sf.saxon.lib.CollationURIResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/collation-uri-resolver-class", 7, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/collation-uri-resolver-class", 7, "HE PE EE", String.class, null, new FeatureConfig("global", "collationUriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/collection-finder", 8, "HE PE EE", net.sf.saxon.lib.CollectionFinder.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/collection-finder", 8, "HE PE EE", net.sf.saxon.lib.CollectionFinder.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/collection-finder-class", 9, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/collection-finder-class", 9, "HE PE EE", String.class, null, new FeatureConfig("global", "collectionFinder")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/compile-with-tracing", 12, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/compile-with-tracing", 12, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "compileWithTracing")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/configuration", 13, "HE PE EE", net.sf.saxon.Configuration.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/configuration", 13, "HE PE EE", net.sf.saxon.Configuration.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/configuration-file", 14, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/configuration-file", 14, "HE PE EE", String.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/debugByteCode", 15, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/debugByteCode", 15, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "debugByteCode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/debugByteCodeDir", 16, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/debugByteCodeDir", 16, "EE", String.class, null, new FeatureConfig("global", "debugByteCodeDirectory")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCollation", 17, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCollation", 17, "HE PE EE", String.class, null, new FeatureConfig("global", "defaultCollation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCollection", 18, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCollection", 18, "HE PE EE", String.class, null, new FeatureConfig("global", "defaultCollection")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCountry", 19, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultCountry", 19, "HE PE EE", String.class, null, new FeatureConfig("localizations", "defaultCountry")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultLanguage", 20, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultLanguage", 20, "HE PE EE", String.class, null, new FeatureConfig("localizations", "defaultLanguage")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultRegexEngine", 21, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/defaultRegexEngine", 21, "HE PE EE", String.class, null, new FeatureConfig("global", "defaultRegexEngine")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/disableXslEvaluate", 22, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/disableXslEvaluate", 22, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xslt", "disableXslEvaluate")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/displayByteCode", 23, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/displayByteCode", 23, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "displayByteCode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation", 24, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation", 24, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "dtdValidation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/dtd-validation-recoverable", 25, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/dtd-validation-recoverable", 25, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "dtdValidationRecoverable")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/eagerEvaluation", 26, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/eagerEvaluation", 26, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "eagerEvaluation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/entityResolverClass", 27, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/entityResolverClass", 27, "HE PE EE", String.class, null, new FeatureConfig("global", "entityResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/environmentVariableResolver", 28, "HE PE EE", net.sf.saxon.lib.EnvironmentVariableResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/environmentVariableResolver", 28, "HE PE EE", net.sf.saxon.lib.EnvironmentVariableResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/environmentVariableResolverClass", 29, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/environmentVariableResolverClass", 29, "HE PE EE", String.class, null, new FeatureConfig("global", "environmentVariableResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/errorListenerClass", 30, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/errorListenerClass", 30, "HE PE EE", String.class, null, new FeatureConfig("global", "errorListener")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/expandAttributeDefaults", 31, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/expandAttributeDefaults", 31, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "expandAttributeDefaults")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/expathFileDeleteTemporaryFiles", 32, "PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/expathFileDeleteTemporaryFiles", 32, "PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/generateByteCode", 33, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/generateByteCode", 33, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "generateByteCode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/ignoreSAXSourceParser", 34, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/ignoreSAXSourceParser", 34, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "ignoreSAXSourceParser")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/implicitSchemaImports", 35, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/implicitSchemaImports", 35, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xsd", "implicitSchemaImports")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/lazyConstructionMode", 36, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/lazyConstructionMode", 36, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "lazyConstructionMode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/licenseFileLocation", 37, "PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/licenseFileLocation", 37, "PE EE", String.class, null, new FeatureConfig("configuration", "licenseFileLocation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/linenumbering", 38, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/linenumbering", 38, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "lineNumbering")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/markDefaultedAttributes", 39, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/markDefaultedAttributes", 39, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "markDefaultedAttributes")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/maxCompiledClasses", 40, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/maxCompiledClasses", 40, "EE", Integer.class, null, new FeatureConfig("global", "maxCompiledClasses")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/messageEmitterClass", 41, "HE PE EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/messageEmitterClass", 41, "HE PE EE", String.class, null, new FeatureConfig("xslt", "messageEmitter")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/moduleURIResolver", 42, "HE PE EE", net.sf.saxon.lib.ModuleURIResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/moduleURIResolver", 42, "HE PE EE", net.sf.saxon.lib.ModuleURIResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/moduleURIResolverClass", 43, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/moduleURIResolverClass", 43, "HE PE EE", String.class, null, new FeatureConfig("xquery", "moduleUriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/monitorHotSpotByteCode", 44, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/monitorHotSpotByteCode", 44, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "monitorHotSpotByteCode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/multipleSchemaImports", 45, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/multipleSchemaImports", 45, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xsd", "multipleSchemaImports")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/namePool", 46, "HE PE EE", net.sf.saxon.om.NamePool.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/namePool", 46, "HE PE EE", net.sf.saxon.om.NamePool.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/occurrenceLimits", 47, "EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/occurrenceLimits", 47, "EE", Object.class, null, new FeatureConfig("xsd", "occurrenceLimits")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/optimizationLevel", 48, "HE PE EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/optimizationLevel", 48, "HE PE EE", Object.class, null, new FeatureConfig("global", "optimizationLevel")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/outputURIResolver", 49, "HE PE EE", net.sf.saxon.lib.OutputURIResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/outputURIResolver", 49, "HE PE EE", net.sf.saxon.lib.OutputURIResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/outputURIResolverClass", 50, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/outputURIResolverClass", 50, "HE PE EE", String.class, null, new FeatureConfig("xslt", "outputUriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/preEvaluateDocFunction", 51, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/preEvaluateDocFunction", 51, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "preEvaluateDoc")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/recognize-uri-query-parameters", 53, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/recognize-uri-query-parameters", 53, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "recognizeUriQueryParameters")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/recoveryPolicy", 54, "HE PE EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/recoveryPolicy", 54, "HE PE EE", Integer.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/recoveryPolicyName", 55, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/recoveryPolicyName", 55, "HE PE EE", String.class, null, new FeatureConfig("xslt", "recoveryPolicy")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/resultDocumentThreads", 56, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/resultDocumentThreads", 56, "EE", Integer.class, null, new FeatureConfig("xslt", "resultDocumentThreads")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/retain-dtd-attribute-types", 57, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/retain-dtd-attribute-types", 57, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/schemaURIResolver", 58, "EE", net.sf.saxon.lib.SchemaURIResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/schemaURIResolver", 58, "EE", net.sf.saxon.lib.SchemaURIResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/schemaURIResolverClass", 59, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/schemaURIResolverClass", 59, "EE", String.class, null, new FeatureConfig("xsd", "schemaUriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/schema-validation", 60, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/schema-validation", 60, "EE", Integer.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/schema-validation-mode", 61, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/schema-validation-mode", 61, "EE", String.class, null, new FeatureConfig("global", "schemaValidation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/serializerFactoryClass", 62, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/serializerFactoryClass", 62, "HE PE EE", String.class, null, new FeatureConfig("global", "serializerFactory")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/sourceParserClass", 63, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/sourceParserClass", 63, "HE PE EE", String.class, null, new FeatureConfig("global", "parser")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/sourceResolverClass", 64, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/sourceResolverClass", 64, "HE PE EE", String.class, null, new FeatureConfig("global", "sourceResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/stableCollectionUri", 65, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/stableCollectionUri", 65, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "stableCollectionUri")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/stableUnparsedText", 66, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/stableUnparsedText", 66, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "stableUnparsedText")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/standardErrorOutputFile", 67, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/standardErrorOutputFile", 67, "HE PE EE", String.class, null, new FeatureConfig("global", "standardErrorOutputFile")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/streamability", 68, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/streamability", 68, "EE", String.class, null, new FeatureConfig("global", "streamability")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/strictStreamability", 69, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/strictStreamability", 69, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xslt", "strictStreamability")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/streamingFallback", 70, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/streamingFallback", 70, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "streamingFallback")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/strip-whitespace", 71, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/strip-whitespace", 71, "HE PE EE", String.class, null, new FeatureConfig("global", "stripSpace")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/styleParserClass", 72, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/styleParserClass", 72, "HE PE EE", String.class, null, new FeatureConfig("xslt", "styleParser")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressEvaluationExpiryWarning", 73, "PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressEvaluationExpiryWarning", 73, "PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "suppressEvaluationExpiryWarning")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressXPathWarnings", 74, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressXPathWarnings", 74, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "suppressXPathWarnings")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressXsltNamespaceCheck", 75, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/suppressXsltNamespaceCheck", 75, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "suppressXsltNamespaceCheck")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForCompilingTypes", 76, "HE PE EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForCompilingTypes", 76, "HE PE EE", Integer.class, null, new FeatureConfig("xsd", "thresholdForCompilingTypes")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/timing", 77, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/timing", 77, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "timing")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/trace-external-functions", 78, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/trace-external-functions", 78, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "traceExternalFunctions")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListener", 79, "HE PE EE", net.sf.saxon.lib.TraceListener.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListener", 79, "HE PE EE", net.sf.saxon.lib.TraceListener.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListenerClass", 80, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListenerClass", 80, "HE PE EE", String.class, null, new FeatureConfig("global", "traceListener")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListenerOutputFile", 81, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/traceListenerOutputFile", 81, "HE PE EE", String.class, null, new FeatureConfig("global", "traceListenerOutputFile")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/trace-optimizer-decisions", 82, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/trace-optimizer-decisions", 82, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "traceOptimizerDecisions")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/treeModel", 83, "HE PE EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/treeModel", 83, "HE PE EE", Integer.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/treeModelName", 84, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/treeModelName", 84, "HE PE EE", String.class, null, new FeatureConfig("global", "treeModel")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/unparsedTextURIResolver", 85, "HE PE EE", net.sf.saxon.lib.UnparsedTextURIResolver.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/unparsedTextURIResolver", 85, "HE PE EE", net.sf.saxon.lib.UnparsedTextURIResolver.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/unparsedTextURIResolverClass", 86, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/unparsedTextURIResolverClass", 86, "HE PE EE", String.class, null, new FeatureConfig("global", "unparsedTextURIResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/uriResolverClass", 87, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/uriResolverClass", 87, "HE PE EE", String.class, null, new FeatureConfig("global", "uriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/use-pi-disable-output-escaping", 88, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/use-pi-disable-output-escaping", 88, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "usePiDisableOutputEscaping")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/use-typed-value-cache", 89, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/use-typed-value-cache", 89, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "useTypedValueCache")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/useXsiSchemaLocation", 90, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/useXsiSchemaLocation", 90, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xsd", "useXsiSchemaLocation")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation-comments", 91, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation-comments", 91, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "validationComments")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation-warnings", 92, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/validation-warnings", 92, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "validationWarnings")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/version-warning", 93, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/version-warning", 93, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xslt", "versionWarning")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xinclude-aware", 94, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xinclude-aware", 94, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "xInclude")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xml-version", 95, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xml-version", 95, "HE PE EE", String.class, null, new FeatureConfig("global", "versionOfXml")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/parserFeature?uri=", 96, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/parserFeature?uri=", 96, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/parserProperty?uri=", 97, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/parserProperty?uri=", 97, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryAllowUpdate", 98, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryAllowUpdate", 98, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "allowUpdate")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryConstructionMode", 99, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryConstructionMode", 99, "HE PE EE", String.class, null, new FeatureConfig("xquery", "constructionMode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryDefaultElementNamespace", 100, "HE PE EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryDefaultElementNamespace", 100, "HE PE EE", Object.class, null, new FeatureConfig("xquery", "defaultElementNamespace")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryDefaultFunctionNamespace", 101, "HE PE EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryDefaultFunctionNamespace", 101, "HE PE EE", Object.class, null, new FeatureConfig("xquery", "defaultFunctionNamespace")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryEmptyLeast", 102, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryEmptyLeast", 102, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "emptyLeast")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryInheritNamespaces", 103, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryInheritNamespaces", 103, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "inheritNamespaces")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryMultipleModuleImports", 104, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryMultipleModuleImports", 104, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "multipleModuleImports")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryPreserveBoundarySpace", 105, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryPreserveBoundarySpace", 105, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "preserveBoundarySpace")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryPreserveNamespaces", 106, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryPreserveNamespaces", 106, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "preserveNamespaces")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryRequiredContextItemType", 107, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryRequiredContextItemType", 107, "HE PE EE", String.class, null, new FeatureConfig("xquery", "requiredContextItemType")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xquerySchemaAware", 108, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xquerySchemaAware", 108, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xquery", "schemaAware")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryStaticErrorListenerClass", 109, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryStaticErrorListenerClass", 109, "HE PE EE", String.class, null, new FeatureConfig("xquery", "staticErrorListener")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryVersion", 110, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xqueryVersion", 110, "HE PE EE", String.class, null, new FeatureConfig("xquery", "version")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsd-version", 111, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsd-version", 111, "EE", String.class, null, new FeatureConfig("xsd", "version")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/enableAssertions", 112, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/enableAssertions", 112, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xslt", "enableAssertions")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/initialMode", 113, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/initialMode", 113, "HE PE EE", String.class, null, new FeatureConfig("xslt", "initialMode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/initialTemplate", 114, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/initialTemplate", 114, "HE PE EE", String.class, null, new FeatureConfig("xslt", "initialTemplate")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsltSchemaAware", 115, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsltSchemaAware", 115, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xslt", "schemaAware")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/stylesheetErrorListener", 116, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/stylesheetErrorListener", 116, "HE PE EE", String.class, null, new FeatureConfig("xslt", "staticErrorListener")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/stylesheetURIResolver", 117, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/stylesheetURIResolver", 117, "HE PE EE", String.class, null, new FeatureConfig("xslt", "staticUriResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsltVersion", 118, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xsltVersion", 118, "HE PE EE", String.class, null, new FeatureConfig("xslt", "version")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/regexBacktrackingLimit", 119, "HE PE EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/regexBacktrackingLimit", 119, "HE PE EE", Integer.class, null, new FeatureConfig("global", "regexBacktrackingLimit")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xpathVersionForXsd", 120, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xpathVersionForXsd", 120, "EE", Integer.class, null, new FeatureConfig("global", "xpathVersionForXsd")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/xpathVersionForXslt", 121, "HE PE EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/xpathVersionForXslt", 121, "HE PE EE", Integer.class, null, new FeatureConfig("global", "xpathVersionForXslt")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForFunctionInlining", 122, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForFunctionInlining", 122, "EE", Integer.class, null, new FeatureConfig("global", "thresholdForFunctionInlining")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForHotspotByteCode", 123, "EE", Integer.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/thresholdForHotspotByteCode", 123, "EE", Integer.class, null, new FeatureConfig("global", "thresholdForHotspotByteCode")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowedProtocols", 124, "EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowedProtocols", 124, "HE PE EE", String.class, null, new FeatureConfig("global", "allowedProtocols")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/retainNodeForDiagnostics", 125, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/retainNodeForDiagnostics", 125, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "retainNodeForDiagnostics")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowUnresolvedSchemaComponents", 126, "EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowUnresolvedSchemaComponents", 126, "EE", Boolean.class, Boolean.FALSE, new FeatureConfig("xsd", "allowUnresolvedSchemaComponents")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/zipUriPattern", 127, "EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/zipUriPattern", 127, "EE", String.class, null, new FeatureConfig("global", "zipUriPattern")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/saxon-resource-resolver", 128, "HE PE EE", Object.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/saxon-resource-resolver", 128, "HE PE EE", Object.class, null, new FeatureConfig()));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/saxon-resource-resolver-class", 129, "HE PE EE", String.class, null));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/saxon-resource-resolver-class", 129, "HE PE EE", String.class, null, new FeatureConfig("global", "resourceResolver")));
                 
-       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowImplausibleExpressions", 130, "HE PE EE", Boolean.class, Boolean.FALSE));     
+       featureList.add(new FeatureData("http://saxon.sf.net/feature/allowImplausibleExpressions", 130, "HE PE EE", Boolean.class, Boolean.FALSE, new FeatureConfig("global", "allowImplausibleExpressions")));
                 
-     }
- }    
+       for (FeatureData fd : featureList) {
+           featuresByUri.put(fd.uri, fd);
+       }
+    }
+}
     

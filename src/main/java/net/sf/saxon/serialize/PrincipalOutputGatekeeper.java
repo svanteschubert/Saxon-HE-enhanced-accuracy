@@ -10,8 +10,8 @@ package net.sf.saxon.serialize;
 import net.sf.saxon.event.ProxyReceiver;
 import net.sf.saxon.event.Receiver;
 import net.sf.saxon.om.*;
-import net.sf.saxon.s9api.Location;
 import net.sf.saxon.s9api.Destination;
+import net.sf.saxon.s9api.Location;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.str.UnicodeString;
 import net.sf.saxon.trans.XPathException;
@@ -112,6 +112,22 @@ public class PrincipalOutputGatekeeper extends ProxyReceiver {
                     "Cannot write to the principal output destination as it has already been used by xsl:result-document: " + identifySystemId())
                     .withErrorCode("XTDE1490");
         }
+
+        if (!usedAsPrimaryResult) {
+            synchronized (controller) {
+                // Make sure that we haven't already written to this URI in a secondary result,
+                // and record this URI in the unavailable list so that a secondary result
+                // can't subsequently write to it. Synchronize this block to make sure we
+                // don't run afoul of threading issues. Bug #7216.
+                DocumentKey key = new DocumentKey(identifySystemId());
+                if (!controller.checkUniqueOutputDestination(key)) {
+                    throw new XPathException(
+                            "Cannot write to the principal output destination as it has already been used by xsl:result-document: " + identifySystemId())
+                            .withErrorCode("XTDE1490");
+                }
+                controller.addUnavailableOutputDestination(key);
+            }
+        }
         usedAsPrimaryResult = true;
     }
 
@@ -149,10 +165,17 @@ public class PrincipalOutputGatekeeper extends ProxyReceiver {
 
     @Override
     public void close() throws XPathException {
-        closed = true;
-        if (usedAsPrimaryResult) {
-            nextReceiver.close();
+        if (usedAsSecondaryResult) {
+            // Fix bug #7156. If a secondary result has been written to the same
+            // destination as the primary result, this call closes the output stream
+            // for the primary result. However, closing the XML Emitter has the side
+            // effect of writing an XML declaration, which we don't want. So we issue
+            // an abort request to everything on the pipeline, including the emitter,
+            // which takes note and avoids generating the declaration.
+            getPipelineConfiguration().abort(nextReceiver);
         }
+        closed = true;
+        nextReceiver.close();
     }
 
 }
