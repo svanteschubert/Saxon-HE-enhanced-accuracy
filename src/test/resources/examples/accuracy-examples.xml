@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Simple calculations that stock Saxon-HE 13.0 gets wrong and this fork gets right.
+  Simple calculations that stock Saxon-HE 13.1 gets wrong and this fork gets right.
   Each XPath is evaluated with the element in <input> as context item; its attributes are
   untyped, exactly like invoice XML validated by Schematron without a schema.
 
-  <stock> is checked against stock Saxon-HE 13.0 by En16931ComparisonIT
+  <stock> is checked against stock Saxon-HE 13.1 by En16931ComparisonIT
   (mvn -Pen16931-comparison verify), <fork> against this fork by AccuracyExamplesTest (mvn test).
   The release check (mvn -Prelease-check verify) checks both columns from the command line.
-  StockSaxonRegressionIT (mvn verify) checks both columns with the latest Saxon-HE as well.
+  StockSaxonRegressionIT (mvn verify) checks both columns with the JARs of both engines as well.
   The README table must list every example with the same values; AccuracyExamplesTest checks that.
 
   cause: binary    - binary floating-point (xs:double) instead of decimal arithmetic

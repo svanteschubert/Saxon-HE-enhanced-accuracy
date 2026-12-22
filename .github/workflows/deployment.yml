@@ -1,6 +1,6 @@
 name: Draft GitHub release on tagging
 
-# Pushing a tag v<version> (the <version> of pom.xml, e.g. v13.0.4-BETA) builds the release,
+# Pushing a tag v<version> (the <version> of pom.xml, e.g. v13.1.1-BETA) builds the release,
 # runs the release check, and creates a *draft* GitHub release with the files below.
 # Review and publish the draft on GitHub yourself. Maven Central is not touched.
 
@@ -22,7 +22,7 @@ jobs:
         java-version: '25'
         distribution: 'temurin'
         cache: maven
-    - name: Build and run the release check (EN16931 validator on Saxon-HE 13.0 and on this fork)
+    - name: Build and run the release check (EN16931 validator on Saxon-HE 13.1 and on this fork)
       run: mvn -B -Prelease-check verify
     - name: Create the draft release
       env:
@@ -38,7 +38,7 @@ jobs:
         case "$version" in *-alpha*|*-beta*|*-BETA*|*-rc*|*-SNAPSHOT) prerelease=--prerelease ;; esac
         cp target/release-check/report.html "target/Saxon-HE-accuracy-$version-release-check.html"
         cat > target/release-notes.md <<EOF
-        Saxon-HE 13.0 with decimal arithmetic and commercial rounding ("Svanton").
+        Saxon-HE 13.1 with decimal arithmetic and commercial rounding ("Svanton").
 
         **This is a proof of concept.** Please test it and compare its results with your existing XSLT processor
         before any use in production. You use it at your own risk: it comes without warranty under the
@@ -55,7 +55,7 @@ jobs:
         Maven users take \`com.schubert-consulting:Saxon-HE-accuracy:$version\` from Maven Central instead.
 
         **Saxon-HE-accuracy-$version-release-check.html** shows the verdicts of the official EN16931 validation
-        XSLT on stock Saxon-HE 13.0 and on this release, created by \`mvn -Prelease-check verify\`.
+        XSLT on stock Saxon-HE 13.1 and on this release, created by \`mvn -Prelease-check verify\`.
 
         EOF
         # Append the README section "What's new in <version>", with its relative links made absolute

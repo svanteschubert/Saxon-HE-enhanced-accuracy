@@ -11,7 +11,7 @@ import org.w3c.dom.NodeList;
 
 /**
  * The example table in src/test/resources/examples/accuracy-examples.xml, shared by
- * {@link AccuracyExamplesTest} (this fork) and {@link En16931Comparison} (stock Saxon-HE 13.0).
+ * {@link AccuracyExamplesTest} (this fork) and {@link En16931Comparison} (stock Saxon-HE 13.1).
  */
 final class AccuracyExamples {
 

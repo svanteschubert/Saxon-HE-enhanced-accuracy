@@ -1,7 +1,7 @@
-# EN16931:2017 invoice comparison on Saxon 13.0
+# EN16931:2017 invoice comparison on Saxon 13.1
 
 The two baseline invoices pass XML Schema validation and the unchanged official
-EN16931 1.3.16 XSLT on **both stock Saxon-HE 13.0 and this enhanced-accuracy fork**.
+EN16931 1.3.16 XSLT on **both stock Saxon-HE 13.1 and this enhanced-accuracy fork**.
 Changing a single value shows a failure of stock Saxon: with a 19% VAT taxable amount
 of 196.37 instead of 197.37, the official UBL rules accept the invoice on stock Saxon
 and reject it (`BR-S-08`) on the fork, as they do for the CII invoice on both engines.
@@ -95,10 +95,10 @@ The [release check](#release-check-only-jars-xml-and-xslt) validates the same in
 this Java code.
 
 The profile in the root [pom.xml](../pom.xml) copies stock
-`net.sf.saxon:Saxon-HE:13.0` and XML Resolver into a separate directory before
+`net.sf.saxon:Saxon-HE:13.1` and XML Resolver into a separate directory before
 integration testing. Maven passes `${project.build.directory}/${project.build.finalName}.jar`
 to the test, so the comparison follows the current fork coordinates and version,
-including `com.schubert-consulting:Saxon-HE-accuracy:13.0.4-BETA`.
+including `com.schubert-consulting:Saxon-HE-accuracy:13.1.1-BETA`.
 Each engine runs in its own JVM with the same XML Resolver dependencies.
 The stock JAR and fork JAR are never put on the same classpath.
 
@@ -136,12 +136,12 @@ one `java` process per invoice:
 java -jar <engine>.jar -s:<invoice>.xml -xsl:EN16931-UBL-validation.xslt -o:svrl/<engine>/<invoice>.xml
 ```
 
-- **Saxon-HE 13.0** is the official `SaxonHE13-0J.zip` from Saxonica; its JAR finds XML Resolver in `lib/`.
+- **Saxon-HE 13.1** is the official `SaxonHE13-1J.zip` from Saxonica; its JAR finds XML Resolver in `lib/`.
 - **Svanton** is the `-standalone` JAR of this build. To test any other JAR, for instance one downloaded
   from a GitHub release or Maven Central, without rebuilding:
 
   ```bash
-  mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar
+  mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.1.1-BETA-standalone.jar
   ```
 
 The downloads (Saxonica ZIP, validator 1.3.16) and both validator XSLTs are SHA-256 checked. Both engines
@@ -151,7 +151,7 @@ cannot hide itself, compares all results with [cases.xml](../src/test/resources/
 examples. It prints a summary, writes `target/release-check/report.html`, and fails the build on any mismatch.
 Ant, through `maven-antrun-plugin`, only starts the processes. The only Java code involved is Saxon.
 
-As a negative control, passing the stock JAR as `-Dsvanton.jar=target/release-check/cache/SaxonHE13-0J/saxon-he-13.0.jar`
+As a negative control, passing the stock JAR as `-Dsvanton.jar=target/release-check/cache/SaxonHE13-1J/saxon-he-13.1.jar`
 makes the check fail with the UBL `vat-basis-1-too-low` invoice and 42 calculations.
 
 ## Observed official validation results
@@ -183,6 +183,9 @@ on stock Saxon, which passes. The VAT-overstatement control fails `BR-CO-17` and
 `BR-S-09` in every run. The payable control fails `BR-CO-16` in every run. Baseline
 SVRL contains 75 fired rules for UBL and 109 for CII, with no failed assertions or
 successful-report warnings. All 32 outcomes match expectations.
+
+Repeated on 22 December 2026 with stock Saxon-HE 13.1 and Svanton 13.1.1-BETA, which is based on it: all 32 outcomes
+are the same, and the reports of Svanton are identical to those of its last build on Saxon-HE 13.0.
 
 These are **local runs of the official EU/CEN validation artefacts**, not submissions
 to an online EU service. The scope is base EN16931 plus syntax XSDs, not XRechnung,
@@ -280,8 +283,9 @@ EUPL 1.2. Third-party stylesheets/schemas and the workbook are not vendored.
 | --- | --- |
 | UBL validation XSLT | `39f9d282867f1a49e7708d9e29a53da89643e1ee56f10cec1ebcf1277595fcbd` |
 | CII validation XSLT | `0b234dea2bbfee739b7761e607a992c17fab88773014ef56355b6158cfb1cc53` |
-| Stock Saxon-HE 13.0 JAR | `258fb4788b8e1bd986f9aed14269669412da88c7bb289b747878d4353f6168aa` |
-| Enhanced JAR used in this run | `a19be9b187cb1cccc67c02f9e1679f9e1ab80a33fe95bc0ce4d2556438c9bb8f` |
+| Stock Saxon-HE 13.0 JAR (run of 27 September) | `258fb4788b8e1bd986f9aed14269669412da88c7bb289b747878d4353f6168aa` |
+| Stock Saxon-HE 13.1 JAR (run of 22 December) | `91986ee8d80c4bafce10decfff01e618c00bd6368f0103da59b2b88b19cf75d3` |
+| Enhanced JAR of the run of 27 September | `a19be9b187cb1cccc67c02f9e1679f9e1ab80a33fe95bc0ce4d2556438c9bb8f` |
 
 The enhanced JAR hash can vary between builds because of archive timestamps.
 Every run records its actual hash and Java version in `summary.json`.

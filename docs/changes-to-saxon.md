@@ -1,8 +1,8 @@
 # All changes to Saxon-HE, by topic
 
 This is the complete list of what Svanton changes in Saxon-HE, why, and which rule of the
-specification it deviates from. State: **13.0.4-BETA, based on Saxon-HE 13.0**, reviewed on
-22 December 2026 against the original sources of Saxon-HE 13.0 and 13.1.
+specification it deviates from. State: **13.1.1-BETA, based on Saxon-HE 13.1**, reviewed on
+22 December 2026 against the original sources of Saxon-HE 13.1.
 
 * 45 of Saxon's Java files are modified and [one](../src/main/java/net/sf/saxon/functions/RoundHalfAwayFromZero.java) is new.
   See them all with `git diff saxon-upstream accuracy-feature -- src/main/java`.
@@ -60,7 +60,7 @@ calculating; this fork converts it to `xs:decimal`.
   comparison that Saxon already contains for XPath 4.0. Compared with an `xs:double` or `xs:float`, only `NaN` and −0
   differ: `NaN > 1` is false and `0 = -0` is true, as the specification requires; stock Saxon returns the opposite.
 * **Code:** [UntypedNumericComparer](../src/main/java/net/sf/saxon/expr/sort/UntypedNumericComparer.java).
-* **Tests:** B22. **Fixed in 13.0.4-BETA:** [wrong and failing comparisons](#defects-fixed-in-1304-beta).
+* **Tests:** B22. **Fixed in 13.1.1-BETA:** [wrong and failing comparisons](#defects-fixed-in-1311-beta).
 
 ### 4. Literals with an exponent
 
@@ -68,7 +68,7 @@ calculating; this fork converts it to `xs:decimal`.
   Literals without exponent, such as `0.1`, are `xs:decimal` on every conforming processor.
 * **New behaviour:** `1.5e3` is an `xs:decimal`. With an exponent above 400 it stays an `xs:double`, usually `INF` or 0.
 * **Code:** `parseNumber()` in [NumericValue](../src/main/java/net/sf/saxon/value/NumericValue.java).
-* **Tests:** B17, B18. **Fixed in 13.0.4-BETA:** [huge exponents](#defects-fixed-in-1304-beta).
+* **Tests:** B17, B18. **Fixed in 13.1.1-BETA:** [huge exponents](#defects-fixed-in-1311-beta).
 
 ### 5. number() and XPath 1.0 mode
 
@@ -82,7 +82,7 @@ calculating; this fork converts it to `xs:decimal`.
   [GeneralComparison10](../src/main/java/net/sf/saxon/expr/compat/GeneralComparison10.java),
   [TypeChecker10](../src/main/java/net/sf/saxon/expr/compat/TypeChecker10.java), result type in
   [XPath20FunctionSet](../src/main/java/net/sf/saxon/functions/registry/XPath20FunctionSet.java).
-* **Fixed in 13.0.4-BETA:** [`xs:double` arguments](#defects-fixed-in-1304-beta).
+* **Fixed in 13.1.1-BETA:** [`xs:double` arguments](#defects-fixed-in-1311-beta).
 * **Tests:** B19 and [point-one-plus-point-two.xsl](../src/test/resources/examples/point-one-plus-point-two.xsl).
 
 ## Commercial rounding
@@ -170,14 +170,14 @@ Binary numbers remain where a stylesheet asks for them or where a function is de
 
 Passing a decimal to a function parameter of type `xs:double` still works; XPath converts it.
 
-## Defects fixed in 13.0.4-BETA
+## Defects fixed in 13.1.1-BETA
 
 A systematic search with more than 300,000 expressions and 5,712 stylesheets on 22 December 2026 found these errors.
 **13.0.3-BETA and earlier releases still contain them.**
 
 Wrong results without an error message:
 
-| Expression | 13.0.3-BETA | 13.0.4-BETA | Stock 13.1 | Cause |
+| Expression | 13.0.3-BETA | 13.1.1-BETA | Stock 13.1 | Cause |
 | --- | --- | --- | --- | --- |
 | `@a = 0.1`, `@a` is `1e-1` | false | true | true | Topic 3 compared scientific notation in XML as binary number. |
 | `@a = 18446744073709551619`, `@a` is `3` | true | false | false | Integers of more than 64 bits were truncated before comparing. |
@@ -186,7 +186,7 @@ Wrong results without an error message:
 Wrong results with large integer arguments, which were truncated to 32 or 64 bits. **Stock Saxon-HE 13.1 returns the same
 wrong results as 13.0.3-BETA:**
 
-| Expression | 13.0.3-BETA and stock 13.1 | 13.0.4-BETA |
+| Expression | 13.0.3-BETA and stock 13.1 | 13.1.1-BETA |
 | --- | --- | --- |
 | `count(subsequence((1, 2, 3), 2, 2147483647))` | 2147483647 | 2 |
 | `sum(subsequence((1, 2, 3), 2, 2147483647))` | 0 | 5 |
@@ -204,7 +204,7 @@ wrong results as 13.0.3-BETA:**
 Wrong results and Java exceptions with dates, times and durations. **Stock Saxon-HE 13.1 has the same errors as
 13.0.3-BETA:**
 
-| Expression | 13.0.3-BETA and stock 13.1 | 13.0.4-BETA |
+| Expression | 13.0.3-BETA and stock 13.1 | 13.1.1-BETA |
 | --- | --- | --- |
 | `xs:dayTimeDuration('PT1H') div 3` | PT19M59.999999999999999988S | PT20M |
 | `days-from-duration(xs:dayTimeDuration('P3D') div 3)` | 0 | 1 |
@@ -229,7 +229,7 @@ happened to `xs:dateTime` and to durations such as `PT0.5S` × 2 and `PT1S`. Sax
 
 Java exceptions, or no more memory:
 
-| Expression | 13.0.3-BETA | 13.0.4-BETA | Stock 13.1 |
+| Expression | 13.0.3-BETA | 13.1.1-BETA | Stock 13.1 |
 | --- | --- | --- | --- |
 | `@a = 5.0`, `@a` is `NaN` | exception | false | false |
 | `@a >= 0`, `@a` is `NaN` | exception | false | **true**, although every comparison with `NaN` is false ([F&O 3.1, 4.3](https://www.w3.org/TR/xpath-functions-31/#comp.numeric)) |
@@ -288,7 +288,7 @@ Java exceptions, or no more memory:
 
 Unmodified Saxon-HE 12.10, 13.0 and 13.1 have these errors as well. The issues contain examples, causes and possible fixes.
 
-| Issue | Error in stock Saxon | Svanton 13.0.4-BETA |
+| Issue | Error in stock Saxon | Svanton 13.1.1-BETA |
 | --- | --- | --- |
 | [#7376](https://saxonica.plan.io/issues/7376) | `NaN` in the XML counts as greater than every number | fixed |
 | [#7377](https://saxonica.plan.io/issues/7377) | `subsequence($items, 2, 2147483647)` returns nothing | fixed |
@@ -301,7 +301,7 @@ Unmodified Saxon-HE 12.10, 13.0 and 13.1 have these errors as well. The issues c
 | [#7384](https://saxonica.plan.io/issues/7384) | Adding two `xs:yearMonthDuration` values overflows without an error | fixed |
 | [#7385](https://saxonica.plan.io/issues/7385) | `format-integer()` ignores the mathematical digits | fixed |
 
-The other errors with [dates, times and durations](#defects-fixed-in-1304-beta) have not been reported yet.
+The other errors with [dates, times and durations](#defects-fixed-in-1311-beta) have not been reported yet.
 
 Reported earlier: [#7312](https://saxonica.plan.io/issues/7312) (`substring()` with an infinite length), [#7340](https://saxonica.plan.io/issues/7340) (`NaN` in XPath 4.0 comparisons) and
 [#7353](https://saxonica.plan.io/issues/7353) (`-0.00 = 0` is false).
@@ -316,7 +316,7 @@ Reported earlier: [#7312](https://saxonica.plan.io/issues/7312) (`substring()` w
 | [DateAndDurationTest](../src/test/java/net/sf/saxon/DateAndDurationTest.java) | `mvn test` | dates, times, durations and digit families; 5,000 random calculations compared with `java.time` |
 | [SchematronAccuracyTest](../src/test/java/net/sf/saxon/SchematronAccuracyTest.java) | `mvn test` | VAT midpoints in a small [Schematron](../src/test/resources/schematron/invoice.sch), compiled with SchXslt |
 | [StockSaxonRegressionIT](../src/test/java/net/sf/saxon/StockSaxonRegressionIT.java) | `mvn verify` | stock Saxon-HE 13.1 is wrong, Svanton is right |
-| [En16931ComparisonIT](../src/test/java/net/sf/saxon/En16931ComparisonIT.java) | `mvn -Pen16931-comparison verify` | the official validator with 16 invoices on Saxon-HE 13.0 and Svanton |
+| [En16931ComparisonIT](../src/test/java/net/sf/saxon/En16931ComparisonIT.java) | `mvn -Pen16931-comparison verify` | the official validator with 16 invoices on Saxon-HE 13.1 and Svanton |
 | Release check | `mvn -Prelease-check verify` | the same with JARs only, without Java code of this project |
 
 ## History
@@ -331,5 +331,5 @@ Since 13.0.1-BETA, products are exact instead of limited to 34 digits.
 
 * W3C Recommendations: [XPath 3.1](https://www.w3.org/TR/xpath-31/), [Functions and Operators 3.1](https://www.w3.org/TR/xpath-functions-31/)
 * Drafts of the QT4 Community Group: [XPath 4.0](https://qt4cg.org/specifications/xquery-40/xpath-40.html), [Functions and Operators 4.0](https://qt4cg.org/specifications/xpath-functions-40/Overview.html)
-* Saxon-HE sources: Maven Central, [13.0](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.0/) and [13.1](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.1/)
+* Saxon-HE sources: Maven Central, [13.1](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.1/); until 13.0.3-BETA [13.0](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.0/)
 * Outcome of the proposal for the standard: [qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935), summarised in the [README](../README.md#will-this-become-standard)

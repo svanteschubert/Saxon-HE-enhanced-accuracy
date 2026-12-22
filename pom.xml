@@ -9,7 +9,7 @@
   <artifactId>Saxon-HE-accuracy</artifactId>
   <!-- BETA identifies a pre-release. This non-SNAPSHOT version can be published once.
        Drop the -BETA suffix for the final release. -->
-  <version>13.0.4-BETA</version>
+  <version>13.1.1-BETA</version>
   <name>Saxon-HE - enhanced accuracy using decimal-based floating-point arithmetic</name>
   <packaging>jar</packaging>
   <description>The XSLT and XQuery Processor is using the far more accurate decimal-based floating-point arithmetic and half-up rounding. Reason was the European Norm 16931: where arithmetic should come same results and VAT has to be rounded often by national law half-up.</description>
@@ -76,7 +76,7 @@
     <java.version>25</java.version>
     <maven.javadoc.skip>false</maven.javadoc.skip>
     <maven.javadoc.failOnError>false</maven.javadoc.failOnError>
-    <!-- The latest stock Saxon-HE, which StockSaxonRegressionIT compares with this fork -->
+    <!-- The stock Saxon-HE from Maven Central, which the tests compare with this fork -->
     <stock.saxon.version>13.1</stock.saxon.version>
     <stock.xmlresolver.version>6.1.0</stock.xmlresolver.version>
   </properties>
@@ -103,26 +103,15 @@
     <dependency>
       <groupId>org.xmlresolver</groupId>
       <artifactId>xmlresolver</artifactId>
-      <version>6.0.23</version>
+      <version>6.1.0</version>
     </dependency>
     <dependency>
       <groupId>org.xmlresolver</groupId>
       <artifactId>xmlresolver</artifactId>
-      <version>6.0.23</version>
+      <version>6.1.0</version>
       <classifier>data</classifier>
     </dependency>
-    <dependency>
-      <groupId>org.nineml</groupId>
-      <artifactId>coffeegrinder</artifactId>
-      <version>3.3.8</version>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.nineml</groupId>
-      <artifactId>coffeefilter</artifactId>
-      <version>3.3.8</version>
-      <optional>true</optional>
-    </dependency><!-- not required
+    <!-- not required
     <dependency>
       <groupId>org.jdom</groupId>
       <artifactId>jdom</artifactId>
@@ -311,6 +300,10 @@
               <manifest>
                 <mainClass>net.sf.saxon.Transform</mainClass>
               </manifest>
+              <manifestEntries>
+                <!-- The module name of Saxon-HE since 13.1 -->
+                <Automatic-Module-Name>net.sf.saxon</Automatic-Module-Name>
+              </manifestEntries>
             </archive>
           </configuration>
         </plugin>
@@ -398,6 +391,9 @@
           <configuration>
             <!-- Upstream comments reference PE/EE classes absent from this HE build. -->
             <doclint>none</doclint>
+            <!-- This package contains no class. Because of the module name in the manifest, javadoc would
+                 stop there, and the JAR would be empty. -->
+            <excludePackageNames>net.sf.saxon.option.local</excludePackageNames>
             <doctitle>${project.artifactId}</doctitle>
             <links>
               <link>https://docs.oracle.com/en/java/javase/${java.version}/docs/api/</link>
@@ -526,17 +522,17 @@
                       <artifactItem>
                         <groupId>net.sf.saxon</groupId>
                         <artifactId>Saxon-HE</artifactId>
-                        <version>13.0</version>
+                        <version>${stock.saxon.version}</version>
                       </artifactItem>
                       <artifactItem>
                         <groupId>org.xmlresolver</groupId>
                         <artifactId>xmlresolver</artifactId>
-                        <version>6.0.23</version>
+                        <version>${stock.xmlresolver.version}</version>
                       </artifactItem>
                       <artifactItem>
                         <groupId>org.xmlresolver</groupId>
                         <artifactId>xmlresolver</artifactId>
-                        <version>6.0.23</version>
+                        <version>${stock.xmlresolver.version}</version>
                         <classifier>data</classifier>
                       </artifactItem>
                     </artifactItems>
@@ -561,7 +557,7 @@
       </profile>
       <!-- mvn -Prelease-check verify
            Runs the unchanged official EN16931 validation XSLT on every invoice listed in
-           src/test/resources/en16931/cases.xml with "java -jar" on two engines: Saxon-HE 13.0 as
+           src/test/resources/en16931/cases.xml with "java -jar" on two engines: Saxon-HE 13.1 as
            Saxonica distributes it, and the standalone JAR of this fork (or -Dsvanton.jar=<any JAR>).
            No project Java code is involved: Ant only starts the java processes. verdict.xsl compares
            the results with the expectations and fails the build on any mismatch.
@@ -570,8 +566,8 @@
         <id>release-check</id>
         <properties>
           <svanton.jar>${project.build.directory}/${project.build.finalName}-standalone.jar</svanton.jar>
-          <release-check.stock.url>https://github.com/Saxonica/Saxon-HE/releases/download/SaxonHE13-0/SaxonHE13-0J.zip</release-check.stock.url>
-          <release-check.stock.sha256>4a08ac02d8ea26b769bf14274bef27b3c8bbf2557b20b7e4258d172e99638163</release-check.stock.sha256>
+          <release-check.stock.url>https://github.com/Saxonica/Saxon-HE/releases/download/SaxonHE13-1/SaxonHE13-1J.zip</release-check.stock.url>
+          <release-check.stock.sha256>cc9a06100a0ea415b48e5766888708d335709cd7cbb2f75c5292b3a268a9b081</release-check.stock.sha256>
           <release-check.validator.release>1.3.16</release-check.validator.release>
           <release-check.validator.commit>a519ba02a59e2775436428f57ee96899feb1da8c</release-check.validator.commit>
           <release-check.validator.sha256>57a52054fb5f56d06ccc8023c3f999c95fc72e392853cd9d633bfccc458105d9</release-check.validator.sha256>
@@ -597,7 +593,7 @@
                       <property name="rc.cache" location="${rc.dir}/cache"/>
                       <property name="rc.fixtures" location="${project.basedir}/src/test/resources/en16931"/>
                       <property name="rc.java" location="${java.home}/bin/java"/>
-                      <property name="rc.stock.jar" location="${rc.cache}/SaxonHE13-0J/saxon-he-13.0.jar"/>
+                      <property name="rc.stock.jar" location="${rc.cache}/SaxonHE13-1J/saxon-he-13.1.jar"/>
                       <property name="rc.validator" location="${rc.cache}/eInvoicing-EN16931-${release-check.validator.commit}"/>
                       <property name="rc.svanton.jar" location="${svanton.jar}"/>
 
@@ -656,10 +652,10 @@
                       </delete>
                       <mkdir dir="${rc.cache}"/>
 
-                      <!-- Stock Saxon-HE 13.0 as Saxonica distributes it: its JAR finds lib/ via its manifest. -->
-                      <get src="${release-check.stock.url}" dest="${rc.cache}/SaxonHE13-0J.zip" skipexisting="true"/>
-                      <sha256 file="${rc.cache}/SaxonHE13-0J.zip" expected="${release-check.stock.sha256}"/>
-                      <unzip src="${rc.cache}/SaxonHE13-0J.zip" dest="${rc.cache}/SaxonHE13-0J"/>
+                      <!-- Stock Saxon-HE 13.1 as Saxonica distributes it: its JAR finds lib/ via its manifest. -->
+                      <get src="${release-check.stock.url}" dest="${rc.cache}/SaxonHE13-1J.zip" skipexisting="true"/>
+                      <sha256 file="${rc.cache}/SaxonHE13-1J.zip" expected="${release-check.stock.sha256}"/>
+                      <unzip src="${rc.cache}/SaxonHE13-1J.zip" dest="${rc.cache}/SaxonHE13-1J"/>
 
                       <!-- The official EN16931 validation XSLT, unchanged. -->
                       <get src="https://codeload.github.com/ConnectingEurope/eInvoicing-EN16931/zip/${release-check.validator.commit}"
@@ -771,6 +767,9 @@
           <configuration>
             <!-- Upstream comments reference PE/EE classes absent from this HE build. -->
             <doclint>none</doclint>
+            <!-- This package contains no class. Because of the module name in the manifest, javadoc would
+                 stop there, and the JAR would be empty. -->
+            <excludePackageNames>net.sf.saxon.option.local</excludePackageNames>
             <doctitle>${project.artifactId}</doctitle>
             <minmemory>512m</minmemory>
             <maxmemory>1024m</maxmemory>

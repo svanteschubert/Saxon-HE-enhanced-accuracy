@@ -45,7 +45,7 @@ import org.w3c.dom.NodeList;
 public class En16931Comparison {
     private static final String COMMIT = "a519ba02a59e2775436428f57ee96899feb1da8c";
     private static final String RELEASE = "validation-1.3.16";
-    private static final String STOCK_HASH = "258fb4788b8e1bd986f9aed14269669412da88c7bb289b747878d4353f6168aa";
+    private static final String STOCK_HASH = "91986ee8d80c4bafce10decfff01e618c00bd6368f0103da59b2b88b19cf75d3";
     private static final Map<String, String> XSLT_HASHES = Map.of(
             "ubl", "39f9d282867f1a49e7708d9e29a53da89643e1ee56f10cec1ebcf1277595fcbd",
             "cii", "0b234dea2bbfee739b7761e607a992c17fab88773014ef56355b6158cfb1cc53");
@@ -112,12 +112,12 @@ public class En16931Comparison {
         require(Files.isRegularFile(fork), "Fork JAR does not exist: " + fork);
         Path dependencies = cache.resolve("stock-dependencies");
         // Maven copies these separately from the project's test classpath.
-        Path stock = dependencies.resolve("Saxon-HE-13.0.jar");
+        Path stock = dependencies.resolve("Saxon-HE-13.1.jar");
         verifyHash(stock, STOCK_HASH);
         require(!digest(fork).equals(digest(stock)), "The fork and stock JARs are identical.");
         // Select exact names so old cached versions cannot enter either engine's classpath.
-        List<Path> support = List.of(dependencies.resolve("xmlresolver-6.0.23.jar"),
-                dependencies.resolve("xmlresolver-6.0.23-data.jar"));
+        List<Path> support = List.of(dependencies.resolve("xmlresolver-6.1.0.jar"),
+                dependencies.resolve("xmlresolver-6.1.0-data.jar"));
         Map<String, Path> engines = new LinkedHashMap<>();
         engines.put("stock", stock);
         engines.put("enhanced", fork);
@@ -178,7 +178,7 @@ public class En16931Comparison {
                 }
             }
         }
-        // The README example table: <stock> must match stock Saxon-HE 13.0, <fork> this fork.
+        // The README example table: <stock> must match stock Saxon-HE 13.1, <fork> this fork.
         List<AccuracyExamples.Example> table = AccuracyExamples.load(root.resolve(AccuracyExamples.EXAMPLES));
         for (var engine : classpaths.entrySet()) {
             Path result = output.resolve("accuracy-examples-" + engine.getKey() + ".xml");

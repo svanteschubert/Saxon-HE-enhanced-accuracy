@@ -2,37 +2,11 @@
 
 How to build, update and release Svanton. Users find everything they need in the [README](../README.md).
 
-* [Update to Saxon 13.1](#update-to-saxon-131)
 * [Building Saxon from latest Sources](#building-saxon-from-latest-sources)
 * [Updating Saxon Version](#updating-saxon-version)
 * [Git Branches](#git-branches)
 * [GitHub Actions](#github-actions)
 * [Publishing to Maven Central](#publishing-to-maven-central)
-
-## Update to Saxon 13.1
-
-[Saxon 13.1](https://blog.saxonica.com/announcements/2026/10/saxon-13.1.html) was released on 15 October 2026. It is a
-maintenance release with more than sixty fixes in SaxonJ and SaxonCS. Svanton is still based on 13.0. A trial on
-22 December 2026 showed that the update is easy:
-
-* 75 Java files differ between 13.0 and 13.1. Only one of them, `AbstractNumberer`, is among the 45 files that Svanton
-  changes, and both changes merge without a conflict.
-* Rebasing `accuracy-feature` on `saxon-upstream`, as the script does, and merging `saxon-upstream` into it give exactly the
-  same files, both without a conflict. A merge keeps the published commits, their signatures and the BETA tags.
-* All tests, the EN16931 comparison and the release check passed with the merged sources.
-* Saxon 13.1 does not change any calculation of the README tables. The fork is still needed.
-
-What has to change besides the sources:
-
-| File | Change |
-| --- | --- |
-| [pom.xml](../pom.xml) | XML Resolver 6.1.0 instead of 6.0.23; remove `coffeegrinder` and `coffeefilter`, which 13.1 no longer lists |
-| [pom.xml](../pom.xml) | Optional: `Automatic-Module-Name: net.sf.saxon` in the manifest, as in Saxon-HE 13.1 ([#7193](https://saxonica.plan.io/issues/7193)) |
-| `NumericAccuracyTest` | expected product version `13.1` |
-| `En16931Comparison`, profiles in the pom.xml, `verdict.xsl` | version and SHA-256 of the stock engine they compare with |
-| `NOTICE.txt`, `deployment.yml`, `README.md`, `docs/` | version numbers |
-
-SaxonC 13.1.1 fixes a security problem of SaxonC only; there is no SaxonJ 13.1.1.
 
 ## Building Saxon from latest Sources
 
@@ -48,34 +22,55 @@ Build & smoke test can be executed via command-line by calling: **mvn clean inst
 
 ## Updating Saxon Version
 
-There is bash script '[saxon-update.sh](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/saxon-update.sh)', which download the specified Saxon-HE version [from Maven](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/) and rebase our changes on top of it.
+The bash script [saxon-update.sh](../saxon-update.sh) downloads a Saxon-HE version from
+[Maven Central](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/) and merges it into `accuracy-feature`. It runs on
+Linux and macOS and needs `wget`, `dos2unix` and a JDK.
 
-1. Two variables of next & current version of Saxon need to be set (see [Maven for latest version](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/)). In addition, this change of the '[saxon-update.sh](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/saxon-update.sh)' must first be committed on the **accuracy-feature** branch, otherwise the script will not start.
-1. Sometimes there might be merge conflicts if Saxon changed a line that we change, too (the script will stop).
-   In this case the last three lines (change of version in pom.xml and its commit) have to be done manually, after resolving prior the rebase conflicts manually.
-1. Test if the sources build & our test runs without error (there are errors in JavaDoc nevermind).
-1. Tag manually the latest commit to trigger the GitHub automatic release deployment, see chapter GitHub Actions below.</br>
-   **git tag -sm <TAG_MESSAGE> <TAG_LABEL>**</br>
-       e.g. "*git tag -sm v12.4 v12.4*" # using -s to sign the tag & -m is taking the next parameter as message
+1. **Keep the current results:** run `mvn -Prelease-check verify` and copy the standalone JAR and `target/release-check/`
+   to another place.
+1. **Set the new and the current Saxon version** at the top of the script. Commit all changes on `accuracy-feature`;
+   otherwise the script does not start.
+1. **Run** `./saxon-update.sh`. It commits the new Saxon to `saxon-upstream`, creates the branches of both versions (see
+   [Git Branches](#git-branches)) and merges `saxon-upstream` into `accuracy-feature`. If Saxon changed a line that we
+   change, too, Git stops with a merge conflict: resolve it and run `git merge --continue`.
+1. **Change the version numbers** listed below.
+1. **Test again:** `mvn -Prelease-check verify` and `mvn -Pen16931-comparison verify`. Compare the validation reports in
+   `target/release-check/svrl/svanton/` with those of the first step. A difference must come from a change of Saxon.
+1. **Commit and release**, see [GitHub Actions](#github-actions) and [Publishing to Maven Central](#publishing-to-maven-central).
 
-### Known problems of the script
+| File | What to change |
+| --- | --- |
+| [pom.xml](../pom.xml) | version of Svanton; dependencies as in Saxonica's POM: `git diff Saxon-HE-pom.xml-only~1 Saxon-HE-pom.xml-only`; `stock.saxon.version` and `stock.xmlresolver.version`; in the profile `release-check` the name, address and SHA-256 of Saxonica's ZIP |
+| `NumericAccuracyTest` | expected product version |
+| `En16931Comparison` | names of the stock JARs, SHA-256 of the stock Saxon-HE JAR |
+| `verdict.xsl`, `cases.xml`, `accuracy-examples.xml`, `AccuracyExamplesTest` | Saxon version in texts |
+| `NOTICE.txt`, `deployment.yml`, `README.md`, `docs/` | version numbers |
 
-Checked on 22 December 2026; the script itself is unchanged:
+**Merge instead of rebase:** until Saxon 13.0, the script rebased our commits on the new Saxon. That rewrites published
+and signed commits, needs a forced push, and removes the release tags from the branch. For Saxon 13.1 we tried both ways:
+they give exactly the same files.
 
-* **It stops on macOS.** `sed -i 's/…/…/g' pom.xml` needs GNU sed. macOS expects `sed -i '' 's/…/…/g' pom.xml`.
-* **It does not update the version of Svanton.** It replaces `<version>13.0</version>`, but the version of the fork is
-  `13.0.4-BETA`. The only match is the stock engine of the EN16931 comparison, whose checksum is fixed in the test.
-* **It keeps old resources.** It empties `src/main/java`, but not `src/main/resources`. So `normalizationData.xml`,
-  `sef/` and `w3c/` in `net/sf/saxon/data`, left over from Saxon 10.3 and 12.4, are still part of the Svanton JAR.
-* **It rebases published commits.** The BETA tags point to commits of `accuracy-feature`. After a rebase they are no
-  longer part of the branch, and a forced push is needed. Merging `saxon-upstream` into `accuracy-feature` avoids both.
+**Known problem:** the script does not remove old files from `src/main/resources`. So `normalizationData.xml`, `sef/` and
+`w3c/` in `net/sf/saxon/data`, left over from Saxon 10.3 and 12.4, are still part of the Svanton JAR.
+
+### Update from Saxon 13.0 to 13.1
+
+[Saxon 13.1](https://blog.saxonica.com/announcements/2026/10/saxon-13.1.html) of 15 October 2026 is a maintenance release
+with more than sixty fixes in SaxonJ and SaxonCS. We updated on 22 December 2026, before the release of 13.1.1-BETA:
+
+* 75 Java files of Saxon changed. Only one of them, `AbstractNumberer`, is among the 45 files that Svanton changes. There was
+  no conflict.
+* All results stayed the same: 251,000 generated calculations and stylesheets and the validation reports of 16 invoices are
+  identical on both versions. All tests, the EN16931 comparison and the release check pass.
+* Saxon 13.1 does not correct any calculation of the README tables. The fork is still needed.
+* SaxonC 13.1.1 fixes a security problem of SaxonC only; there is no SaxonJ 13.1.1.
 
 ## Git Branches
 
 1. **accuracy-feature** (our feature branch - our feature on top of the Saxon functionality) - ***we only commit to this branch!***</br>
    Our feature branch that will be continuously updated.
    Contains the script and everything on top of existing Saxon.
-   Will be rebased on top of the SAXON sources (saxon-upstream).
+   The SAXON sources (saxon-upstream) are merged into it.
 1. **saxon-upstream** (automatic generated - don't touch)</br>
    As Saxon is not available on GitHub we need to create the sources from the Maven source & binary JAR (downloaded, extracted and normalized (dos2unix) via our bash script)
    Only the Java sources of Saxon (without the pom.xml resulting into continuous merge conflicts (e.g. version number changes)).
@@ -86,7 +81,7 @@ Checked on 22 December 2026; the script itself is unchanged:
    With an additional commit overwriting this pom.xml with our feature branch pom.xml to allow the Saxon sources to be able to build.
 1. **SAXON-HE-accuracy-v&lt;VERSION&gt;** (our feature-enriched Saxon sources - ***could be used for maintenance***)</br>
 This branch provides the maintenance branch of our enriched Saxon sources.
-As we are rebasing our feature branch (accuracy-feature) always on top of the saxon-sources (saxon-upstream) all commits will get new hashes and the original branch (and commits) would get lost.
+The script creates it from our feature branch (accuracy-feature) before it merges the next Saxon version.
 1. **prototyping** (deprecated (pure historical) - don't touch)</br>
    Initial work before it was later refactored to be automated by bash script 'saxon-update.sh'.
 1. **basics** (deprecated (pure historical) - don't touch)</br>
@@ -102,8 +97,8 @@ There are two GitHub Actions
    the release check report. A version with `-alpha`, `-beta`, `-BETA`, `-rc` or `-SNAPSHOT` is marked as a pre-release.
    Review the draft on GitHub and publish it yourself. Maven Central is not touched. For instance:
    1. **git tag -sm <TAG_MESSAGE> <TAG_LABEL>**</br>
-       e.g. "*git tag -sm v13.0.4-BETA v13.0.4-BETA*" # using -s to sign the tag & -m is taking the next parameter as message
-   2. **git push --force --follow-tags --all origin** # pushing with force (as we rebased our feature branch "accuracy-feature") with all tags & all branches to origin (this repo)
+       e.g. "*git tag -sm v13.1.1-BETA v13.1.1-BETA*" # using -s to sign the tag & -m is taking the next parameter as message
+   2. **git push origin accuracy-feature saxon-upstream <TAG_LABEL>** # after an update also push the branches of the new Saxon version
 
 ## Publishing to Maven Central
 
@@ -119,7 +114,7 @@ contains the correct POM. The release profile checks the Maven version before bu
 ordinary builds can still use Maven 3.10. After switching from Maven 3.10, use a clean
 build to remove its staging metadata.
 
-Maven Central accepts a release such as `13.0.4-BETA` only if every file is signed with GPG.
+Maven Central accepts a release such as `13.1.1-BETA` only if every file is signed with GPG.
 The profile `central-release` uses `maven-gpg-plugin` in the `verify` phase to sign the POM,
 main JAR, standalone JAR, sources JAR and Javadoc JAR. To build, test and sign locally:
 

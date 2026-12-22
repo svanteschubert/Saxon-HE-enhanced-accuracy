@@ -19,8 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Runs every example of the README table on this fork. Each test is named after its row,
- * showing the expression, this fork's result and the result of stock Saxon-HE 13.0.
- * En16931ComparisonIT checks the stock column against the real Saxon-HE 13.0 JAR.
+ * showing the expression, this fork's result and the result of stock Saxon-HE 13.1.
+ * En16931ComparisonIT checks the stock column against the real Saxon-HE 13.1 JAR.
  */
 class AccuracyExamplesTest {
 
@@ -46,7 +46,7 @@ class AccuracyExamplesTest {
     Stream<DynamicTest> everyExampleGivesTheForkResult() {
         return examples.stream().map(example -> DynamicTest.dynamicTest(
                 example.id() + "  " + example.xpath() + "  =  " + example.fork()
-                        + "   (Saxon-HE 13.0: " + example.stock() + ")",
+                        + "   (Saxon-HE 13.1: " + example.stock() + ")",
                 () -> Assertions.assertEquals(example.fork(), actual.get(example.id()))));
     }
 

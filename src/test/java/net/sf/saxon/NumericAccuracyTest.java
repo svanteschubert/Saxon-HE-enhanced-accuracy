@@ -117,6 +117,6 @@ class NumericAccuracyTest {
     @Test
     void jaxpSelectsThisForkAndReportsUpstreamVersion() {
         assertInstanceOf(TransformerFactoryImpl.class, TransformerFactory.newInstance());
-        assertEquals("13.0", Version.getProductVersion());
+        assertEquals("13.1", Version.getProductVersion());
     }
 }

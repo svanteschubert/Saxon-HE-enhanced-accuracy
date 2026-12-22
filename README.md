@@ -21,7 +21,7 @@ Saxon is not wrong: it follows the W3C specifications. The specifications do not
 | I want to … | Read |
 | --- | --- |
 | try it | [Validate an EU e-invoice](#start-here-validate-an-eu-e-invoice), [Get the BETA release](#try-it-the-beta-release) |
-| see the proof | [Calculations compared](#proof-simple-invoice-calculations-that-are-incorrect-in-saxon-he-130), [Regression tests](#regression-tests-stock-saxon-fails-svanton-passes) |
+| see the proof | [Calculations compared](#proof-simple-invoice-calculations-that-are-incorrect-in-saxon-he-131), [Regression tests](#regression-tests-stock-saxon-fails-svanton-passes) |
 | know exactly what differs from Saxon | [All changes by topic, side effects and fixed defects](docs/changes-to-saxon.md) |
 | understand the binary number problem, or find other XSLT 3.0 processors | [What is 0.1 + 0.2?](docs/binary-numbers.md) |
 | write accurate invoice stylesheets | [Principles for accurate invoice calculations](#principles-for-accurate-invoice-calculations) |
@@ -40,7 +40,7 @@ sh validate-invoice-example.sh invalid
 * The first example prints **`PASS: 0 failed assertions.`**
 * The second prints **`FAIL: 1 failed assertion.`** and explains **`BR-S-08`**.
   This is the expected result: Svanton rejects an incorrect VAT taxable amount that
-  stock Saxon-HE 13.0 accepts with the same validator XSLT.
+  stock Saxon-HE 13.1 accepts with the same validator XSLT.
 
 **No standalone JAR yet?** The script tells you to run `mvn clean install`, then try again.
 Both commands print the full path to their XML validation report in `target/`.
@@ -83,7 +83,7 @@ Stylesheets that rely on the specified binary behaviour get different results wi
 fork. For example, dividing by zero is an error instead of `INF`. The
 [list of all changes](docs/changes-to-saxon.md) names every deviation with its source in the
 specification, the [side effects](docs/changes-to-saxon.md#side-effects-to-know-before-switching)
-and the [defects fixed in 13.0.4-BETA](docs/changes-to-saxon.md#defects-fixed-in-1304-beta).
+and the [defects fixed in 13.1.1-BETA](docs/changes-to-saxon.md#defects-fixed-in-1311-beta).
 
 ### Will this become standard?
 
@@ -149,19 +149,17 @@ too expensive. If you are interested, please say so in a
 Such support would be a separate agreement. Without one, the terms above apply.
 
 
-## Proof: simple invoice calculations that are incorrect in Saxon-HE 13.0
-
-The latest stock release, Saxon-HE 13.1, gives the same incorrect results. The [regression tests](#regression-tests-stock-saxon-fails-svanton-passes) check this.
+## Proof: simple invoice calculations that are incorrect in Saxon-HE 13.1
 
 ### The official EU validator accepts an incorrect VAT taxable amount
 
 The unchanged [official EN16931 validation XSLT](https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.16)
-(release 1.3.16) running on stock Saxon-HE 13.0 accepts a UBL invoice whose VAT category
+(release 1.3.16) running on stock Saxon-HE 13.1 accepts a UBL invoice whose VAT category
 taxable amount (BT-116) is off by exactly 1.00 EUR. Rule BR-S-08 only tolerates a
 deviation *below* 1.00, and stock Saxon does reject the same invoice in CII syntax and
 the same error in the other direction:
 
-| 19% VAT taxable amount (the lines add up to 197.37) | UBL, Saxon-HE 13.0 | UBL, Svanton | CII, Saxon-HE 13.0 | CII, Svanton |
+| 19% VAT taxable amount (the lines add up to 197.37) | UBL, Saxon-HE 13.1 | UBL, Svanton | CII, Saxon-HE 13.1 | CII, Svanton |
 | --- | --- | --- | --- | --- |
 | 197.37, correct | $\color{green}\textsf{valid}$ | $\color{green}\textsf{valid}$ | $\color{green}\textsf{valid}$ | $\color{green}\textsf{valid}$ |
 | 196.37, 1.00 too low | $\color{red}\textsf{valid}$ $\color{red}\textsf{(incorrect)}$ | $\color{green}\textsf{invalid}$ $\color{green}\textsf{(BR-S-08)}$ | $\color{green}\textsf{invalid}$ $\color{green}\textsf{(BR-S-08)}$ | $\color{green}\textsf{invalid}$ $\color{green}\textsf{(BR-S-08)}$ |
@@ -187,10 +185,10 @@ both engines; see the [comparison report](docs/en16931-comparison.md).
 ### Simple calculations
 
 Each row is a test. [AccuracyExamplesTest](src/test/java/net/sf/saxon/AccuracyExamplesTest.java)
-checks the fork column with `mvn test`, and the comparison above checks the Saxon-HE 13.0
+checks the fork column with `mvn test`, and the comparison above checks the Saxon-HE 13.1
 column against the original JAR.
 [StockSaxonRegressionIT](src/test/java/net/sf/saxon/StockSaxonRegressionIT.java) checks both
-columns with Saxon-HE 13.1. All read
+columns with `mvn verify`. All read
 [accuracy-examples.xml](src/test/resources/examples/accuracy-examples.xml); add a row there
 and here to extend the proof.
 
@@ -198,7 +196,7 @@ and here to extend the proof.
 
 Without a schema every XML value is untyped, as in each Schematron validation. Stock Saxon turns it into a binary `xs:double`; the fork into an `xs:decimal`. The same happens to scientific notation such as `0.1e0` and to `number()`.
 
-| # | XML input | XPath | Saxon-HE 13.0 (all incorrect) | Svanton (all correct) |
+| # | XML input | XPath | Saxon-HE 13.1 (all incorrect) | Svanton (all correct) |
 | --- | --- | --- | ---: | ---: |
 | B01 | `<v a="0.1" b="0.2"/>` | `@a + @b` | $\color{red}\texttt{0.30000000000000004}$ | $\color{green}\texttt{0.3}$ |
 | B02 | `<v a="0.1" b="0.2"/>` | `@a + @b = 0.3` | $\color{red}\texttt{false}$ | $\color{green}\texttt{true}$ |
@@ -227,7 +225,7 @@ Without a schema every XML value is untyped, as in each Schematron validation. S
 
 XPath `round()` takes a half toward positive infinity, so −2.5 becomes −2. Commercial rounding (German VAT law, EN16931) takes it away from zero: −3. This hits every credit note. `format-number()` rounds a half to even, so even the positive 0.285 becomes 0.28 instead of 0.29 (R09).
 
-| # | XML input | XPath | Saxon-HE 13.0 (all incorrect) | Svanton (all correct) |
+| # | XML input | XPath | Saxon-HE 13.1 (all incorrect) | Svanton (all correct) |
 | --- | --- | --- | ---: | ---: |
 | R01 | – | `round(-0.5)` | $\color{red}\texttt{0}$ | $\color{green}\texttt{-1}$ |
 | R02 | – | `round(-1.5)` | $\color{red}\texttt{-1}$ | $\color{green}\texttt{-2}$ |
@@ -244,7 +242,7 @@ XPath `round()` takes a half toward positive infinity, so −2.5 becomes −2. C
 
 Stock Saxon stops a nonterminating decimal division after 18 decimal places. The fork keeps at least 34 decimal places and at least 34 significant digits, the precision of IEEE 754 decimal128.
 
-| # | XML input | XPath | Saxon-HE 13.0 (all incorrect) | Svanton (all correct) |
+| # | XML input | XPath | Saxon-HE 13.1 (all incorrect) | Svanton (all correct) |
 | --- | --- | --- | ---: | ---: |
 | P01 | – | `1 div 3` | $\color{red}\texttt{0.333333333333333333}$ | $\color{green}\texttt{0.3333333333333333333333333333333333}$ |
 | P02 | – | `2 div 3` | $\color{red}\texttt{0.666666666666666667}$ | $\color{green}\texttt{0.6666666666666666666666666666666667}$ |
@@ -254,7 +252,7 @@ Stock Saxon stops a nonterminating decimal division after 18 decimal places. The
 
 IEEE 754 defines three decimal floating-point formats: decimal32 with 7, decimal64 with 16 and decimal128 with 34 significant digits. Each test divides two numbers whose quotient never ends and returns the highest level whose number of significant digits the result reaches. The tests are plain XPath 3.0, so they show the level of any validator. Green marks the higher level of the two engines.
 
-| # | XML input | XPath | Saxon-HE 13.0 | Svanton |
+| # | XML input | XPath | Saxon-HE 13.1 | Svanton |
 | --- | --- | --- | ---: | ---: |
 | L01 | `<v a="2" b="3"/>` | `let $q := xs:decimal(@a div @b) return if (round-half-to-even($q, 34) = 0.6666666666666666666666666666666667) then 'decimal128' else if (round-half-to-even($q, 16) = 0.6666666666666667) then 'decimal64' else if (round-half-to-even($q, 7) = 0.6666667) then 'decimal32' else 'below decimal32'` | $\color{red}\texttt{decimal32}$ | $\color{green}\texttt{decimal128}$ |
 | L02 | – | `let $q := 2 div 3 return if (round-half-to-even($q, 34) = 0.6666666666666666666666666666666667) then 'decimal128' else if (round-half-to-even($q, 16) = 0.6666666666666667) then 'decimal64' else if (round-half-to-even($q, 7) = 0.6666667) then 'decimal32' else 'below decimal32'` | $\color{red}\texttt{decimal64}$ | $\color{green}\texttt{decimal128}$ |
@@ -267,7 +265,7 @@ In these tests, stock Saxon reaches decimal64 at most: it keeps 18 decimal place
 
 Stock Saxon divides a duration by multiplying it with a rounded reciprocal, so a third of an hour is less than 20 minutes. And `distinct-values()` and `xsl:for-each-group` treat equal times as different if one of them was calculated and its seconds are 10, 20, 30, 40 or 50 (T03).
 
-| # | XML input | XPath | Saxon-HE 13.0 (all incorrect) | Svanton (all correct) |
+| # | XML input | XPath | Saxon-HE 13.1 (all incorrect) | Svanton (all correct) |
 | --- | --- | --- | ---: | ---: |
 | T01 | – | `xs:dayTimeDuration('PT1H') div 3` | $\color{red}\texttt{PT19M59.999999999999999988S}$ | $\color{green}\texttt{PT20M}$ |
 | T02 | – | `days-from-duration(xs:dayTimeDuration('P3D') div 3)` | $\color{red}\texttt{0}$ | $\color{green}\texttt{1}$ |
@@ -277,7 +275,7 @@ Stock Saxon divides a duration by multiplying it with a rounded reciprocal, so a
 
 Explicit `xs:decimal` casts are the portable workaround for binary floating-point, and positive halves round the same way on both engines.
 
-| # | XML input | XPath | Saxon-HE 13.0 | Svanton |
+| # | XML input | XPath | Saxon-HE 13.1 | Svanton |
 | --- | --- | --- | ---: | ---: |
 | S01 | `<v a="0.1" b="0.2"/>` | `xs:decimal(@a) + xs:decimal(@b)` | $\color{green}\texttt{0.3}$ | $\color{green}\texttt{0.3}$ |
 | S02 | – | `round(2.5)` | $\color{green}\texttt{3}$ | $\color{green}\texttt{3}$ |
@@ -303,7 +301,7 @@ You can run the same calculations on any engine without Maven. The
 [stylesheet](src/test/resources/examples/accuracy-regression.xsl) prints `PASS` or `FAIL` for each and ends with an error if one is wrong:
 
 ~~~ bash
-java -jar target/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:src/test/resources/examples/accuracy-examples.xml -xsl:src/test/resources/examples/accuracy-regression.xsl
+java -jar target/Saxon-HE-accuracy-13.1.1-BETA-standalone.jar -s:src/test/resources/examples/accuracy-examples.xml -xsl:src/test/resources/examples/accuracy-regression.xsl
 ~~~
 
 Svanton ends with `REGRESSION TEST PASSED: all 45 calculations are correct.` Replace the JAR with stock Saxon-HE and it
@@ -314,7 +312,7 @@ ends with `REGRESSION TEST FAILED: 42 of 45 calculations are wrong.`
 The [UBL and CII examples and comparison report](docs/en16931-comparison.md)
 use fictional German companies, 2017 dates, and 19%/7% VAT. Run
 `mvn -Pen16931-comparison -Dmaven.javadoc.skip=true verify` with JDK 25 to compare the unchanged
-EN16931 1.3.16 XSLT under stock Saxon-HE 13.0 and this fork in separate JVMs.
+EN16931 1.3.16 XSLT under stock Saxon-HE 13.1 and this fork in separate JVMs.
 Both baseline invoices pass both engines; the VAT basis variants above show the
 difference. The same run checks the stock column of the example tables above.
 
@@ -327,12 +325,12 @@ mvn -Prelease-check verify
 This validates every invoice in [cases.xml](src/test/resources/en16931/cases.xml) with the unchanged official
 validator XSLT, running each engine exactly as a user would:
 `java -jar <engine>.jar -s:<invoice> -xsl:EN16931-UBL-validation.xslt -o:<report>`.
-The two engines are Saxon-HE 13.0 as Saxonica distributes it and the standalone Svanton JAR of this build. Both engines also compute the example tables above. A stylesheet run by stock Saxon compares all results with the expected
+The two engines are Saxon-HE 13.1 as Saxonica distributes it and the standalone Svanton JAR of this build. Both engines also compute the example tables above. A stylesheet run by stock Saxon compares all results with the expected
 ones, writes `target/release-check/report.html`, and fails the build on any mismatch. No Java code of this
 project is involved. To test an already built or downloaded JAR without rebuilding:
 
 ~~~ bash
-mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar
+mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.1.1-BETA-standalone.jar
 ~~~
 
 See the [comparison report](docs/en16931-comparison.md#release-check-only-jars-xml-and-xslt) for details
@@ -346,21 +344,23 @@ The BETA of this fork is available for testing from Maven Central:
 <dependency>
   <groupId>com.schubert-consulting</groupId>
   <artifactId>Saxon-HE-accuracy</artifactId>
-  <version>13.0.4-BETA</version>
+  <version>13.1.1-BETA</version>
 </dependency>
 ~~~
 
-The JAR is a drop-in replacement for `net.sf.saxon:Saxon-HE:13.0`: the Java packages
+The JAR is a drop-in replacement for `net.sf.saxon:Saxon-HE:13.1`: the Java packages
 stay `net.sf.saxon`, so s9api, JAXP and the command line work unchanged. Use it
 *instead of* Saxon-HE, never next to it on the same classpath; if another dependency
-brings in Saxon-HE, exclude it there. XML Resolver 6.0.23 comes along as a dependency.
+brings in Saxon-HE, exclude it there. XML Resolver 6.1.0 comes along as a dependency.
 The BETA requires Java 25 or newer.
 
 The BETA is for testing, not yet for production: see
 [Status](#status-a-proof-of-concept-released-as-beta). Please report results and
 problems as [GitHub issues](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/issues).
 
-### What's new in 13.0.4-BETA
+### What's new in 13.1.1-BETA
+
+This release is based on [Saxon-HE 13.1](https://blog.saxonica.com/announcements/2026/10/saxon-13.1.html) and contains its fixes. The earlier releases are based on 13.0. A comparison of 251,000 results showed no difference caused by the update.
 
 **Please replace earlier versions.** They return these wrong results without an error message:
 
@@ -385,10 +385,8 @@ Also fixed:
 New for testers:
 
 - `mvn verify` runs [45 regression tests](#regression-tests-stock-saxon-fails-svanton-passes) that stock Saxon-HE 13.1 fails and Svanton passes.
-- [All changes by topic](docs/changes-to-saxon.md) lists every difference from Saxon-HE with its sources, including the [fixed defects](docs/changes-to-saxon.md#defects-fixed-in-1304-beta).
+- [All changes by topic](docs/changes-to-saxon.md) lists every difference from Saxon-HE with its sources, including the [fixed defects](docs/changes-to-saxon.md#defects-fixed-in-1311-beta).
 - [What is 0.1 + 0.2?](docs/binary-numbers.md) explains binary numbers in XSLT and names other XSLT 3.0 processors.
-
-This release is still based on Saxon-HE 13.0.
 
 ### What's new in 13.0.3-BETA
 
@@ -397,10 +395,10 @@ This release is still based on Saxon-HE 13.0.
 
 ### Without Maven: the standalone JAR
 
-Starting Svanton with XML Resolver 6.0.23 bundled and Java 25 or newer:
+Starting Svanton with XML Resolver 6.1.0 bundled and Java 25 or newer:
 
 ~~~ bash
-java -jar Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:input.xml -xsl:stylesheet.xsl -o:output.xml
+java -jar Saxon-HE-accuracy-13.1.1-BETA-standalone.jar -s:input.xml -xsl:stylesheet.xsl -o:output.xml
 ~~~
 
 It is in the ZIP of each [GitHub release](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/releases),
@@ -432,13 +430,13 @@ sh validate-invoice-example.sh invalid
 
 This prints `FAIL: 1 failed assertion.` followed by `BR-S-08` and its explanation.
 The report is written to `target/invalid-invoice-validation.svrl.xml`. This failure is expected:
-Svanton correctly rejects the invoice that stock Saxon-HE 13.0 incorrectly accepts using the
+Svanton correctly rejects the invoice that stock Saxon-HE 13.1 incorrectly accepts using the
 same EU validator XSLT.
 
 For a direct Java invocation from the repository root:
 
 ~~~ bash
-java -jar target/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:target/examples/en16931/invoice-2017-ubl.xml -xsl:target/examples/en16931/EN16931-UBL-validation.xslt -o:target/invoice-validation.svrl.xml
+java -jar target/Saxon-HE-accuracy-13.1.1-BETA-standalone.jar -s:target/examples/en16931/invoice-2017-ubl.xml -xsl:target/examples/en16931/EN16931-UBL-validation.xslt -o:target/invoice-validation.svrl.xml
 ~~~
 
 The direct Java command writes XML without printing a summary. A successful command or script
@@ -483,7 +481,7 @@ priceAmount = 1.0
 baseQuantity = 3
 ~~~
 
-| Line amount | Saxon-HE 13.0 | Svanton |
+| Line amount | Saxon-HE 13.1 | Svanton |
 | --- | --- | --- |
 | `$quantity * ($priceAmount div $baseQuantity)`, dividing first | `333333333.333333333` | `333333333.3333333333333333333333333` |
 | `$quantity * $priceAmount div $baseQuantity`, multiplying first | `333333333.333333333333333333` | `333333333.3333333333333333333333333333333333` |

@@ -8,9 +8,9 @@
 
   This stylesheet compares those results with the expectations in cases.xml and accuracy-examples.xml,
   prints a summary, writes report.html and terminates with a non-zero exit code on any mismatch.
-  It only compares strings and runs on stock Saxon-HE 13.0, so a defect of the fork cannot hide itself.
+  It only compares strings and runs on stock Saxon-HE 13.1, so a defect of the fork cannot hide itself.
 
-    java -jar saxon-he-13.0.jar -it:main -xsl:verdict.xsl cases=… examples=… results=…
+    java -jar saxon-he-13.1.jar -it:main -xsl:verdict.xsl cases=… examples=… results=…
 -->
 <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
                 xmlns:xs="http://www.w3.org/2001/XMLSchema"
@@ -113,7 +113,7 @@
   <xsl:template name="summary">
     <xsl:param name="invoices" as="element(v:row)*"/>
     <xsl:param name="calculations" as="element(v:row)*"/>
-    <xsl:message>{v:pad('Official EN16931 validation ' || $validator, 38)} {v:pad('Saxon-HE 13.0', 20)} Svanton</xsl:message>
+    <xsl:message>{v:pad('Official EN16931 validation ' || $validator, 38)} {v:pad('Saxon-HE 13.1', 20)} Svanton</xsl:message>
     <xsl:for-each select="$invoices">
       <xsl:message>{v:pad(@syntax || ' ' || @id, 38)} {v:pad(v:line(v:result[1]), 20)} {v:line(v:result[2])}</xsl:message>
     </xsl:for-each>
@@ -170,7 +170,7 @@
         </xsl:if>
         <dl>
           <dt>Validator</dt><dd>Official EN16931 validation XSLT {$validator}, unchanged</dd>
-          <dt>Saxon-HE 13.0</dt><dd><code>{$stock-jar}</code><br/>SHA-256 <code>{$stock-sha256}</code></dd>
+          <dt>Saxon-HE 13.1</dt><dd><code>{$stock-jar}</code><br/>SHA-256 <code>{$stock-sha256}</code></dd>
           <dt>Svanton</dt><dd><code>{$svanton-jar}</code><br/>SHA-256 <code>{$svanton-sha256}</code></dd>
           <dt>Java</dt><dd>{$java-version}</dd>
         </dl>
@@ -179,7 +179,7 @@
         <h2>EN16931 invoices</h2>
         <div class="scroll">
           <table>
-            <tr><th>Syntax</th><th>Invoice</th><th>Change against the correct invoice</th><th>Saxon-HE 13.0</th><th>Svanton</th></tr>
+            <tr><th>Syntax</th><th>Invoice</th><th>Change against the correct invoice</th><th>Saxon-HE 13.1</th><th>Svanton</th></tr>
             <xsl:for-each select="$invoices">
               <tr><td>{@syntax}</td><td><code>{@id}</code></td><td>{@label}</td><xsl:apply-templates select="v:result"/></tr>
             </xsl:for-each>
@@ -188,7 +188,7 @@
         <h2>Calculations</h2>
         <div class="scroll">
           <table>
-            <tr><th>#</th><th>XPath</th><th>Saxon-HE 13.0</th><th>Svanton</th></tr>
+            <tr><th>#</th><th>XPath</th><th>Saxon-HE 13.1</th><th>Svanton</th></tr>
             <xsl:for-each select="$calculations">
               <tr><td>{@id}</td><td><code>{@label}</code></td><xsl:apply-templates select="v:result"/></tr>
             </xsl:for-each>
