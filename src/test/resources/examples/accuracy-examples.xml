@@ -7,6 +7,7 @@
   <stock> is checked against stock Saxon-HE 13.0 by En16931ComparisonIT
   (mvn -Pen16931-comparison verify), <fork> against this fork by AccuracyExamplesTest (mvn test).
   The release check (mvn -Prelease-check verify) checks both columns from the command line.
+  StockSaxonRegressionIT (mvn verify) checks both columns with the latest Saxon-HE as well.
   The README table must list every example with the same values; AccuracyExamplesTest checks that.
 
   cause: binary    - binary floating-point (xs:double) instead of decimal arithmetic
@@ -15,6 +16,7 @@
                      places and 34 significant digits
          level     - the IEEE 754 decimal level (decimal32: 7, decimal64: 16, decimal128: 34
                      significant digits) that a nonterminating division reaches
+         time      - inexact division of durations, and equal times that count as different
          same      - contrast cases with the same result on both engines
 -->
 <examples>
@@ -132,6 +134,24 @@
     <stock>0.30000000000000004</stock>
     <fork>0.3</fork>
   </example>
+  <example id="B20" cause="binary">
+    <input><v a="0.1" b="0.2"/></input>
+    <xpath>round(@a, 2) + round(@b, 2) = 0.3</xpath>
+    <stock>false</stock>
+    <fork>true</fork>
+  </example>
+  <example id="B21" cause="binary">
+    <input><v total="0.6"><l>0.1</l><l>0.2</l><l>0.3</l></v></input>
+    <xpath>sum(l) = @total</xpath>
+    <stock>false</stock>
+    <fork>true</fork>
+  </example>
+  <example id="B22" cause="binary">
+    <input><v a="12345678901234567890.12"/></input>
+    <xpath>@a = 12345678901234567890.13</xpath>
+    <stock>true</stock>
+    <fork>false</fork>
+  </example>
   <example id="R01" cause="rounding">
     <input><v/></input>
     <xpath>round(-0.5)</xpath>
@@ -234,6 +254,24 @@
     <stock>decimal64</stock>
     <fork>decimal128</fork>
   </example>
+  <example id="T01" cause="time">
+    <input><v/></input>
+    <xpath>xs:dayTimeDuration('PT1H') div 3</xpath>
+    <stock>PT19M59.999999999999999988S</stock>
+    <fork>PT20M</fork>
+  </example>
+  <example id="T02" cause="time">
+    <input><v/></input>
+    <xpath>days-from-duration(xs:dayTimeDuration('P3D') div 3)</xpath>
+    <stock>0</stock>
+    <fork>1</fork>
+  </example>
+  <example id="T03" cause="time">
+    <input><v/></input>
+    <xpath>count(distinct-values((xs:time('10:20:30'), xs:time('10:20:29') + xs:dayTimeDuration('PT1S'))))</xpath>
+    <stock>2</stock>
+    <fork>1</fork>
+  </example>
   <example id="S01" cause="same">
     <input><v a="0.1" b="0.2"/></input>
     <xpath>xs:decimal(@a) + xs:decimal(@b)</xpath>
@@ -245,5 +283,11 @@
     <xpath>round(2.5)</xpath>
     <stock>3</stock>
     <fork>3</fork>
+  </example>
+  <example id="S03" cause="same">
+    <input><v/></input>
+    <xpath>0.1 + 0.2</xpath>
+    <stock>0.3</stock>
+    <fork>0.3</fork>
   </example>
 </examples>

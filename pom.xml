@@ -9,7 +9,7 @@
   <artifactId>Saxon-HE-accuracy</artifactId>
   <!-- BETA identifies a pre-release. This non-SNAPSHOT version can be published once.
        Drop the -BETA suffix for the final release. -->
-  <version>13.0.3-BETA</version>
+  <version>13.0.4-BETA</version>
   <name>Saxon-HE - enhanced accuracy using decimal-based floating-point arithmetic</name>
   <packaging>jar</packaging>
   <description>The XSLT and XQuery Processor is using the far more accurate decimal-based floating-point arithmetic and half-up rounding. Reason was the European Norm 16931: where arithmetic should come same results and VAT has to be rounded often by national law half-up.</description>
@@ -76,6 +76,9 @@
     <java.version>25</java.version>
     <maven.javadoc.skip>false</maven.javadoc.skip>
     <maven.javadoc.failOnError>false</maven.javadoc.failOnError>
+    <!-- The latest stock Saxon-HE, which StockSaxonRegressionIT compares with this fork -->
+    <stock.saxon.version>13.1</stock.saxon.version>
+    <stock.xmlresolver.version>6.1.0</stock.xmlresolver.version>
   </properties>
   <mailingLists>
     <mailingList>
@@ -427,6 +430,37 @@
             </execution>
           </executions>
         </plugin>
+        <!-- Stock Saxon for StockSaxonRegressionIT. It is copied to its own directory and must never
+             become a dependency: its classes have the same names as those of this fork. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>3.8.1</version>
+          <executions>
+            <execution>
+              <id>copy-latest-stock-saxon</id>
+              <phase>pre-integration-test</phase>
+              <goals>
+                <goal>copy</goal>
+              </goals>
+              <configuration>
+                <outputDirectory>${project.build.directory}/stock-saxon-${stock.saxon.version}</outputDirectory>
+                <artifactItems>
+                  <artifactItem>
+                    <groupId>net.sf.saxon</groupId>
+                    <artifactId>Saxon-HE</artifactId>
+                    <version>${stock.saxon.version}</version>
+                  </artifactItem>
+                  <artifactItem>
+                    <groupId>org.xmlresolver</groupId>
+                    <artifactId>xmlresolver</artifactId>
+                    <version>${stock.xmlresolver.version}</version>
+                  </artifactItem>
+                </artifactItems>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
@@ -435,6 +469,11 @@
             <!-- <excludes> <exclude>**/PerformanceIT.java</exclude> </excludes> -->
             <systemPropertyVariables>
               <saxon.version>${project.version}</saxon.version>
+              <saxon.base.dir>${project.basedir}</saxon.base.dir>
+              <stock.saxon.version>${stock.saxon.version}</stock.saxon.version>
+              <regression.stock.dir>${project.build.directory}/stock-saxon-${stock.saxon.version}</regression.stock.dir>
+              <regression.fork.jar>${project.build.directory}/${project.build.finalName}-standalone.jar</regression.fork.jar>
+              <regression.output>${project.build.directory}/stock-saxon-regression</regression.output>
             </systemPropertyVariables>
           </configuration>
           <executions>

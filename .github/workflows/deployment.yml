@@ -1,6 +1,6 @@
 name: Draft GitHub release on tagging
 
-# Pushing a tag v<version> (the <version> of pom.xml, e.g. v13.0.3-BETA) builds the release,
+# Pushing a tag v<version> (the <version> of pom.xml, e.g. v13.0.4-BETA) builds the release,
 # runs the release check, and creates a *draft* GitHub release with the files below.
 # Review and publish the draft on GitHub yourself. Maven Central is not touched.
 
@@ -56,7 +56,13 @@ jobs:
 
         **Saxon-HE-accuracy-$version-release-check.html** shows the verdicts of the official EN16931 validation
         XSLT on stock Saxon-HE 13.0 and on this release, created by \`mvn -Prelease-check verify\`.
+
         EOF
+        # Append the README section "What's new in <version>", with its relative links made absolute
+        blob="https://github.com/$GITHUB_REPOSITORY/blob/$TAG"
+        awk -v heading="### What's new in $version" \
+          '$0 == heading {found=1; print; next} found && /^#/ {exit} found' README.md \
+          | sed -e "s@](#@]($blob/README.md#@g" -e "s@](docs/@]($blob/docs/@g" >> target/release-notes.md
         gh release create "$TAG" --draft $prerelease --verify-tag \
           --title "Saxon-HE-accuracy $version" --notes-file target/release-notes.md \
           "target/Saxon-HE-accuracy-$version.zip" \

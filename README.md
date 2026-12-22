@@ -1,4 +1,31 @@
-# Saxon Home e-Commerce Edition
+# Saxon Home e-Commerce Edition ("Svanton")
+
+Svanton is [Saxon-HE](https://www.saxonica.com/), the XSLT and XQuery processor, with two changes for
+invoices and other commercial documents: it calculates in **decimal** instead of binary numbers,
+and it rounds **commercially**, halves away from zero.
+
+## In one minute
+
+*What is 0.1 + 0.2?* The [joke about JavaScript](docs/binary-numbers.md) works for XSLT, too, as soon as the numbers come from XML:
+
+| Numbers from XML | Saxon-HE 13.1 | Svanton |
+| --- | --- | --- |
+| 0.1 + 0.2 | 0.30000000000000004 | **0.3** |
+| 0.1 + 0.2 = 0.3 | false | **true** |
+| `round(-2.5)` | -2 | **-3** |
+| `format-number(0.285, '0.00')` | 0.28 | **0.29** |
+| Official EU validator, invoice with a VAT taxable amount 1.00 EUR too low | accepted | **rejected** |
+
+Saxon is not wrong: it follows the W3C specifications. The specifications do not fit commercial calculations.
+
+| I want to … | Read |
+| --- | --- |
+| try it | [Validate an EU e-invoice](#start-here-validate-an-eu-e-invoice), [Get the BETA release](#try-it-the-beta-release) |
+| see the proof | [Calculations compared](#proof-simple-invoice-calculations-that-are-incorrect-in-saxon-he-130), [Regression tests](#regression-tests-stock-saxon-fails-svanton-passes) |
+| know exactly what differs from Saxon | [All changes by topic, side effects and fixed defects](docs/changes-to-saxon.md) |
+| understand the binary number problem, or find other XSLT 3.0 processors | [What is 0.1 + 0.2?](docs/binary-numbers.md) |
+| write accurate invoice stylesheets | [Principles for accurate invoice calculations](#principles-for-accurate-invoice-calculations) |
+| build, update or release Svanton | [Maintainer guide](docs/maintaining.md) |
 
 ## Start here: validate an EU e-invoice
 
@@ -24,19 +51,16 @@ or [the BETA status and limitations](#status-a-proof-of-concept-released-as-beta
 
 ## Purpose
 
-This is a fork from the XSLT processor (SAXON Home) to provide accuracy and legal conformatiy in commercial calculations.
+This fork of Michael Kay's Saxon shows how accurate an XSLT processor can be in e-commerce:
 
-1. The accuracy is being achieved by using for floating-point numbers the decimal-based implementation of IEEE 754 of Java instead of the inaccurate binary-based floating point.
-
-2. In some EU countries - like in Germany - the VAT has to be rounded half-up (away from zero - 0,5 becomes 1 and -0,5 becomes -1). But XML is using round half-up towards infinity, where 0,5 becomes 1 and -0,5 becomes 0).
-Therefore the (in Germany for VAT) legally required rounding had been added to SAXON HE.
-
-This temporary fork of Michael Kay's Saxon is just a showcase of using Saxon in the e-commerce domain requiring the best numeric accuracy.
+1. **Decimal numbers.** Binary floating-point cannot store 0.1 exactly. This fork calculates with Java's `BigDecimal` instead.
+2. **Commercial rounding.** In some EU countries, such as Germany, VAT is rounded half away from zero: 0.5 becomes 1 and
+   -0.5 becomes -1. XPath rounds a half toward positive infinity: 0.5 becomes 1, but -0.5 becomes 0.
 
 In the ZUGFeRD/Factur-X community this **Saxon** fork is known as **Svanton**, a name coined in honour of its author by Jochen Stärk, author of the [Mustang validator](https://github.com/ZUGFeRD/mustangproject).
 It sounds like a Swedish furniture series, which fits: a Saxon that you assemble yourself.
 
-After convincing [CEN TC 434 WG1](https://standards.cen.eu/dyn/www/f?p=204:22:0::::FSP_ORG_ID,FSP_LANG_ID:1971326,25&cs=1F9CEADFE13744B476C348D55B8E70B74) to add decimal-based floating-point-support as a recommendation of the [EU e-invoice standard (EN16931)](https://ec.europa.eu/cefdigital/wiki/display/CEFDIGITAL/Compliance+with+eInvoicing+standard), this project aims to enhance [the EN16031 XSLT Schematron validation reference implementation](https://github.com/ConnectingEurope/eInvoicing-EN16931) with the support of decimal-based floating-point.
+After convincing [CEN TC 434 WG1](https://standards.cen.eu/dyn/www/f?p=204:22:0::::FSP_ORG_ID,FSP_LANG_ID:1971326,25&cs=1F9CEADFE13744B476C348D55B8E70B74) to add decimal-based floating-point-support as a recommendation of the [EU e-invoice standard (EN16931)](https://ec.europa.eu/cefdigital/wiki/display/CEFDIGITAL/Compliance+with+eInvoicing+standard), this project aims to enhance [the EN16931 XSLT Schematron validation reference implementation](https://github.com/ConnectingEurope/eInvoicing-EN16931) with the support of decimal-based floating-point.
 
 ### Deliberate deviation from the W3C specifications
 
@@ -50,21 +74,28 @@ rounding and decimal floating-point:
 * `format-number()` rounds halves away from zero as well: `format-number(0.285, '0.00')`
   is 0.29, not 0.28 as with the specified round-half-to-even. For half-to-even, call
   `round-half-to-even()` before formatting.
-* Numbers are calculated in decimal floating-point only. Untyped XML values, `number()`,
-  scientific-notation literals and the arithmetic of `version="1.0"` stylesheets use
-  `xs:decimal`. Binary floating-point remains only where a stylesheet asks for it
-  explicitly with `xs:double` or `xs:float`, and for `NaN` and `INF`, which have no
-  decimal equivalent.
+* Untyped XML values, `number()`, scientific-notation literals and the arithmetic of
+  `version="1.0"` stylesheets use `xs:decimal`. Binary floating-point remains where a
+  stylesheet asks for it with `xs:double` or `xs:float`, for `NaN` and `INF`, and in a few
+  functions such as `parse-json()` and `math:sqrt()`.
 
 Stylesheets that rely on the specified binary behaviour get different results with this
-fork.
+fork. For example, dividing by zero is an error instead of `INF`. The
+[list of all changes](docs/changes-to-saxon.md) names every deviation with its source in the
+specification, the [side effects](docs/changes-to-saxon.md#side-effects-to-know-before-switching)
+and the [defects fixed in 13.0.4-BETA](docs/changes-to-saxon.md#defects-fixed-in-1304-beta).
 
-To make this behaviour available in every conforming processor without such a deviation,
-[qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935) proposes it for
-XPath, XQuery and XSLT 4.0 as an opt-in per stylesheet or query: a default rounding mode
-for `round()` and a decimal arithmetic mode that avoids binary floating-point. A copy of
-the proposal is in
-[docs/qt4cg-proposal-commercial-arithmetic.md](docs/qt4cg-proposal-commercial-arithmetic.md).
+### Will this become standard?
+
+Partly. The proposal [qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935)
+([copy](docs/qt4cg-proposal-commercial-arithmetic.md)) was closed on 15 December 2026:
+
+* **Decimal arithmetic: yes.** The [XPath 4.0 draft](https://qt4cg.org/specifications/xquery-40/xpath-40.html)
+  now has a *decimal arithmetic mode*, which a processor may support. Literals with an exponent and `number()` stay binary.
+* **Commercial rounding as the default: no.** XPath 4.0 offers `round($v, 2, 'half-away-from-zero')`, and a
+  stylesheet can define its own `round()` that calls it.
+
+XPath 4.0 is a draft, and Saxon-HE does not offer it: it requires Saxon-PE or Saxon-EE. The current EN16931 rules use XSLT 2.0.
 
 ## Status: a proof of concept, released as BETA
 
@@ -78,10 +109,8 @@ Please test it; that is why this release is a BETA:
   notes and orders, on this fork and on your existing XSLT processor, and compare the
   results. [Try it](#try-it-the-beta-release) describes how to get the BETA.
 * The only intended differences concern numbers: decimal instead of binary floating-point,
-  commercial rounding of negative halves and a higher division precision. The chapters
-  below explain them, and
-  [Saxon 13.0 accuracy fixes and remaining limits](#saxon-130-accuracy-fixes-and-remaining-limits)
-  lists the known limits.
+  commercial rounding of negative halves and a higher division precision.
+  [All changes by topic](docs/changes-to-saxon.md) explains them and lists the defects of released versions.
 * Please report your results, and above all any other difference, as a
   [GitHub issue](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/issues).
 
@@ -122,6 +151,8 @@ Such support would be a separate agreement. Without one, the terms above apply.
 
 ## Proof: simple invoice calculations that are incorrect in Saxon-HE 13.0
 
+The latest stock release, Saxon-HE 13.1, gives the same incorrect results. The [regression tests](#regression-tests-stock-saxon-fails-svanton-passes) check this.
+
 ### The official EU validator accepts an incorrect VAT taxable amount
 
 The unchanged [official EN16931 validation XSLT](https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.16)
@@ -157,7 +188,9 @@ both engines; see the [comparison report](docs/en16931-comparison.md).
 
 Each row is a test. [AccuracyExamplesTest](src/test/java/net/sf/saxon/AccuracyExamplesTest.java)
 checks the fork column with `mvn test`, and the comparison above checks the Saxon-HE 13.0
-column against the original JAR. Both read
+column against the original JAR.
+[StockSaxonRegressionIT](src/test/java/net/sf/saxon/StockSaxonRegressionIT.java) checks both
+columns with Saxon-HE 13.1. All read
 [accuracy-examples.xml](src/test/resources/examples/accuracy-examples.xml); add a row there
 and here to extend the proof.
 
@@ -186,6 +219,9 @@ Without a schema every XML value is untyped, as in each Schematron validation. S
 | B17 | – | `0.1e0 + 0.2e0` | $\color{red}\texttt{0.30000000000000004}$ | $\color{green}\texttt{0.3}$ |
 | B18 | – | `round(1.005e0, 2)` | $\color{red}\texttt{1}$ | $\color{green}\texttt{1.01}$ |
 | B19 | `<v a="0.1" b="0.2"/>` | `number(@a) + number(@b)` | $\color{red}\texttt{0.30000000000000004}$ | $\color{green}\texttt{0.3}$ |
+| B20 | `<v a="0.1" b="0.2"/>` | `round(@a, 2) + round(@b, 2) = 0.3` | $\color{red}\texttt{false}$ | $\color{green}\texttt{true}$ |
+| B21 | `<v total="0.6"><l>0.1</l><l>0.2</l><l>0.3</l></v>` | `sum(l) = @total` | $\color{red}\texttt{false}$ | $\color{green}\texttt{true}$ |
+| B22 | `<v a="12345678901234567890.12"/>` | `@a = 12345678901234567890.13` | $\color{red}\texttt{true}$ | $\color{green}\texttt{false}$ |
 
 #### Rounding: negative halves
 
@@ -227,6 +263,16 @@ IEEE 754 defines three decimal floating-point formats: decimal32 with 7, decimal
 
 In these tests, stock Saxon reaches decimal64 at most: it keeps 18 decimal places and calculates untyped input in binary (L01). The fork keeps at least 34 decimal places and at least 34 significant digits, so it reaches decimal128 even when the quotient starts with zeros after the decimal point (L03, L04).
 
+#### Durations and times
+
+Stock Saxon divides a duration by multiplying it with a rounded reciprocal, so a third of an hour is less than 20 minutes. And `distinct-values()` and `xsl:for-each-group` treat equal times as different if one of them was calculated and its seconds are 10, 20, 30, 40 or 50 (T03).
+
+| # | XML input | XPath | Saxon-HE 13.0 (all incorrect) | Svanton (all correct) |
+| --- | --- | --- | ---: | ---: |
+| T01 | – | `xs:dayTimeDuration('PT1H') div 3` | $\color{red}\texttt{PT19M59.999999999999999988S}$ | $\color{green}\texttt{PT20M}$ |
+| T02 | – | `days-from-duration(xs:dayTimeDuration('P3D') div 3)` | $\color{red}\texttt{0}$ | $\color{green}\texttt{1}$ |
+| T03 | – | `count(distinct-values((xs:time('10:20:30'), xs:time('10:20:29') + xs:dayTimeDuration('PT1S'))))` | $\color{red}\texttt{2}$ | $\color{green}\texttt{1}$ |
+
 #### Same result on both engines
 
 Explicit `xs:decimal` casts are the portable workaround for binary floating-point, and positive halves round the same way on both engines.
@@ -235,6 +281,62 @@ Explicit `xs:decimal` casts are the portable workaround for binary floating-poin
 | --- | --- | --- | ---: | ---: |
 | S01 | `<v a="0.1" b="0.2"/>` | `xs:decimal(@a) + xs:decimal(@b)` | $\color{green}\texttt{0.3}$ | $\color{green}\texttt{0.3}$ |
 | S02 | – | `round(2.5)` | $\color{green}\texttt{3}$ | $\color{green}\texttt{3}$ |
+| S03 | – | `0.1 + 0.2` | $\color{green}\texttt{0.3}$ | $\color{green}\texttt{0.3}$ |
+
+## Regression tests: stock Saxon fails, Svanton passes
+
+~~~ bash
+mvn verify
+~~~
+
+[StockSaxonRegressionIT](src/test/java/net/sf/saxon/StockSaxonRegressionIT.java) runs the unchanged Saxon-HE 13.1 from
+Maven Central and this fork side by side. A test passes only if **stock Saxon is wrong and Svanton is right**:
+
+* each of the 42 calculations in the tables above whose results differ,
+* the EU validator with the invoice that is 1.00 EUR off,
+* 0.1 + 0.2 in a `version="1.0"` stylesheet.
+
+If a future Saxon release corrects a case, its test fails and says that the fork may no longer be needed for it. The
+Saxon version is `stock.saxon.version` in the [pom.xml](pom.xml).
+
+You can run the same calculations on any engine without Maven. The
+[stylesheet](src/test/resources/examples/accuracy-regression.xsl) prints `PASS` or `FAIL` for each and ends with an error if one is wrong:
+
+~~~ bash
+java -jar target/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:src/test/resources/examples/accuracy-examples.xml -xsl:src/test/resources/examples/accuracy-regression.xsl
+~~~
+
+Svanton ends with `REGRESSION TEST PASSED: all 45 calculations are correct.` Replace the JAR with stock Saxon-HE and it
+ends with `REGRESSION TEST FAILED: 42 of 45 calculations are wrong.`
+
+## Official EN16931 invoice comparison
+
+The [UBL and CII examples and comparison report](docs/en16931-comparison.md)
+use fictional German companies, 2017 dates, and 19%/7% VAT. Run
+`mvn -Pen16931-comparison -Dmaven.javadoc.skip=true verify` with JDK 25 to compare the unchanged
+EN16931 1.3.16 XSLT under stock Saxon-HE 13.0 and this fork in separate JVMs.
+Both baseline invoices pass both engines; the VAT basis variants above show the
+difference. The same run checks the stock column of the example tables above.
+
+### Release check: only JARs, XML and XSLT
+
+~~~ bash
+mvn -Prelease-check verify
+~~~
+
+This validates every invoice in [cases.xml](src/test/resources/en16931/cases.xml) with the unchanged official
+validator XSLT, running each engine exactly as a user would:
+`java -jar <engine>.jar -s:<invoice> -xsl:EN16931-UBL-validation.xslt -o:<report>`.
+The two engines are Saxon-HE 13.0 as Saxonica distributes it and the standalone Svanton JAR of this build. Both engines also compute the example tables above. A stylesheet run by stock Saxon compares all results with the expected
+ones, writes `target/release-check/report.html`, and fails the build on any mismatch. No Java code of this
+project is involved. To test an already built or downloaded JAR without rebuilding:
+
+~~~ bash
+mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar
+~~~
+
+See the [comparison report](docs/en16931-comparison.md#release-check-only-jars-xml-and-xslt) for details
+and a negative control.
 
 ## Try it: the BETA release
 
@@ -244,7 +346,7 @@ The BETA of this fork is available for testing from Maven Central:
 <dependency>
   <groupId>com.schubert-consulting</groupId>
   <artifactId>Saxon-HE-accuracy</artifactId>
-  <version>13.0.3-BETA</version>
+  <version>13.0.4-BETA</version>
 </dependency>
 ~~~
 
@@ -258,6 +360,36 @@ The BETA is for testing, not yet for production: see
 [Status](#status-a-proof-of-concept-released-as-beta). Please report results and
 problems as [GitHub issues](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/issues).
 
+### What's new in 13.0.4-BETA
+
+**Please replace earlier versions.** They return these wrong results without an error message:
+
+- Scientific notation in the XML: `@a = 0.1` was false for `1e-1`.
+- Integers of more than 64 bits: `@a = 18446744073709551619` was true for `3`.
+- Divisions that never end: `5 div 15 = 1 div 3` was false. This error is only in 13.0.3-BETA.
+- Large positions: `subsequence($items, 2, 2147483647)` returned nothing instead of all items from the second one. Very large integers in `remove()`, `insert-before()`, `format-integer()` and other functions also gave wrong results.
+- Durations: a third of an hour was 19 minutes and 59.99… seconds instead of 20 minutes.
+- Times: `distinct-values()` and `xsl:for-each-group` treated equal times as different if one was calculated and its seconds were 10, 20, 30, 40 or 50.
+
+Stock Saxon-HE 13.1 has the last three errors as well.
+
+Also fixed:
+
+- `NaN` in the XML no longer stops the transformation. An invoice with the price `NaN` now fails rule BR-27 of the official EN16931 validator. On stock Saxon-HE 13.1 the validator reports no error.
+- `math:sqrt()` and other functions with `xs:double` arguments work in `version="1.0"` stylesheets.
+- `avg()` of durations no longer ends in a Java exception when the average never ends, for example 50 seconds ÷ 3.
+- Dates before about 4713 BC, very long durations, time zones that are more than 24 hours apart, and digits of other scripts in `format-integer()` and `format-date()` give correct results.
+- In Java, `getLocalDateTime()` and `getOffsetDateTime()` no longer return the wrong day.
+- Literals with huge exponents, extreme positions in `round-half-to-even()` and `substring()`, and decimal overflow no longer end in a Java exception. Some of these errors are also in stock Saxon-HE 13.1; see the [errors reported to Saxonica](docs/changes-to-saxon.md#errors-reported-to-saxonica).
+
+New for testers:
+
+- `mvn verify` runs [45 regression tests](#regression-tests-stock-saxon-fails-svanton-passes) that stock Saxon-HE 13.1 fails and Svanton passes.
+- [All changes by topic](docs/changes-to-saxon.md) lists every difference from Saxon-HE with its sources, including the [fixed defects](docs/changes-to-saxon.md#defects-fixed-in-1304-beta).
+- [What is 0.1 + 0.2?](docs/binary-numbers.md) explains binary numbers in XSLT and names other XSLT 3.0 processors.
+
+This release is still based on Saxon-HE 13.0.
+
 ### What's new in 13.0.3-BETA
 
 - Every nonterminating decimal division keeps at least 34 significant digits, the precision of IEEE 754 decimal128. Before, a quotient starting with zeros after the decimal point, such as `2 div 3000000`, kept only 28.
@@ -268,7 +400,7 @@ problems as [GitHub issues](https://github.com/svanteschubert/Saxon-HE-enhanced-
 Starting Svanton with XML Resolver 6.0.23 bundled and Java 25 or newer:
 
 ~~~ bash
-java -jar Saxon-HE-accuracy-13.0.3-BETA-standalone.jar -s:input.xml -xsl:stylesheet.xsl -o:output.xml
+java -jar Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:input.xml -xsl:stylesheet.xsl -o:output.xml
 ~~~
 
 It is in the ZIP of each [GitHub release](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/releases),
@@ -306,7 +438,7 @@ same EU validator XSLT.
 For a direct Java invocation from the repository root:
 
 ~~~ bash
-java -jar target/Saxon-HE-accuracy-13.0.3-BETA-standalone.jar -s:target/examples/en16931/invoice-2017-ubl.xml -xsl:target/examples/en16931/EN16931-UBL-validation.xslt -o:target/invoice-validation.svrl.xml
+java -jar target/Saxon-HE-accuracy-13.0.4-BETA-standalone.jar -s:target/examples/en16931/invoice-2017-ubl.xml -xsl:target/examples/en16931/EN16931-UBL-validation.xslt -o:target/invoice-validation.svrl.xml
 ~~~
 
 The direct Java command writes XML without printing a summary. A successful command or script
@@ -322,22 +454,24 @@ also pinned by this project's release check.
 
 ## Background
 
-In the context of EU e-invoice standardisation the CEN Technical Committee 434 discussed for weeks, how it could be achieved that invoices created from different software could be identical in all data fields, especially the calculated amounts were often varying.
-For weeks spreadsheets with various scenarios were exchanged and the tendency was towards a simple workaround using Slack (to accept the variations and provide a level of inaccuracy).
+The CEN Technical Committee 434 for EU e-invoicing discussed for weeks how different software could produce identical
+invoices, because the calculated amounts often varied. Spreadsheets with many scenarios were exchanged, and the tendency
+was toward a simple workaround: a tolerance that accepts the variations.
 
-In the end, there were only three points to be taken care of:
+In the end, only three points mattered:
 
-1. No calculation of rounded values (e.g. no addition of line gross values - even if allowed by law as in the Netherlands)
-2. Agree on a single rounding (there are more than a dozen different roundings - XML come up with its own but Germany requires by law for VAT the "half-up rounding away from zero" (or "kaufmännisches Runden") different to XML default rounding)
-3. Use Instead of the usually used binary floating-point use the accurate decimal floating-point (part of IEEE 754 since 2008)
+1. Do not calculate with rounded values. For example, do not add up gross line amounts, even where the law allows it, as in the Netherlands.
+2. Agree on a single rounding. There are more than a dozen. German VAT requires rounding half away from zero ("kaufmännisches Runden"), which differs from the default in XPath.
+3. Use decimal instead of binary floating-point. It has been part of IEEE 754 since 2008.
 
-These recommendations are part of the EN16931 amendments - no mandatory requirement as the members were afraid that this standard would not be accepted by the e-receipt industry as their software is "too weak"!
+These points are recommendations in the EN16931 amendments. They are not mandatory, because the members feared that the
+industry would not accept the standard, as its software is "too weak".
 
 ## Decimal-based floating-point
 
-Decimal-based floating-point was invented for the commercial sector.
-It missed the early [IEEE 754 standard](https://ieeexplore.ieee.org/document/8766229) in the late 80ths and still took 20 years until it was embraced by IEEE 754 in 2008.
-Now, being part of all major libraries as [Java](https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html), [.Net](https://docs.microsoft.com/en-us/dotnet/api/system.decimal?view=net-5.0), [Intel](https://software.intel.com/content/www/us/en/develop/articles/intel-decimal-floating-point-math-library.html), etc.
+Decimal floating-point was invented for the commercial sector. It was missing in the first edition of
+[IEEE 754](https://ieeexplore.ieee.org/document/8766229) in 1985 and was added in 2008.
+Today the major platforms provide it, for example [Java](https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html), [.NET](https://docs.microsoft.com/en-us/dotnet/api/system.decimal?view=net-5.0) and [Intel](https://software.intel.com/content/www/us/en/develop/articles/intel-decimal-floating-point-math-library.html).
 
 ### Invoice Example: the order of operations matters
 
@@ -386,199 +520,15 @@ places go along with high quantities, so such errors quickly reach cent level.
 * [https://dzone.com/articles/never-use-float-and-double-for-monetary-calculation](https://dzone.com/articles/never-use-float-and-double-for-monetary-calculation)
 * [https://blogs.oracle.com/corejavatechtips/the-need-for-bigdecimal](https://blogs.oracle.com/corejavatechtips/the-need-for-bigdecimal)
 
-## How Accuracy was improved in Saxon
-
-This Saxon update is achieved by several minor enhancements:
-
-1. Using solely decimal-based floating-point instead of binary floating-point.
-   The fix was to [disable Double creation in NumericValue](https://github.com/svanteschubert/Saxon-HE/commit/fe8ca45c54622b467eb58fbaeae0d3edbe4461c7).
-2. [Extending the existing BigDecimal implementation to full floating-point support](https://github.com/svanteschubert/Saxon-HE/commit/70d0a1197e298eb17dacf343553a2873352f2db2).
-3. [Adding highest Java precision decimal-based floating-point support to multiplication and division of BigDecimals](https://github.com/svanteschubert/Saxon-HE/commit/68c538a364e8bfd8aa5598077521ad87fb297e88).
-4. Added [round-half-away-from-zero() function (in Java half-up)](https://docs.oracle.com/javase/8/docs/api/java/math/RoundingMode.html) as integrated extension functions of SAXON, as half-away-from-zero rounding is the default rounding in EU e-commerce - the rounding that we had likely learned in school - and now also added as default rounding to the EN16931 specification. The  [W3C XPath round() function](https://www.w3.org/TR/xpath-functions-31/#func-round) is different by always rounding in the direction of positives, e.g. -1.5 becomes -1.
-
-## Saxon 13.0 accuracy fixes and remaining limits
-
-Both `round(value)` and `round(value, precision)` use ties away from zero,
-including dynamic function calls. Float rounding, large integer overflow, signed
-zero, and extreme rounding precisions are covered by regression tests. The original
-XPath rule remains available as `round-half-to-positive-infinity()`. Since 13.0.2-BETA,
-`format-number()` also rounds ties away from zero instead of half-to-even.
-
-Scientific-notation literals such as `1e-40` now parse as decimals. Decimal
-multiplication is exact; it no longer truncates operands to 34 decimal places.
-Terminating decimal division is exact. Nonterminating division uses `HALF_UP`
-with scale `max(34, dividend.scale - divisor.scale + 34, 34 - exponent(dividend) + exponent(divisor))`,
-where the exponent is that of the leading digit. The last term keeps at least 34 significant
-digits, the precision of IEEE 754 decimal128, when the quotient starts with zeros after the
-decimal point. This last term is new in 13.0.3-BETA.
-
-These are `BigDecimal` arithmetic rules with at least the precision of IEEE 754 decimal128,
-not an implementation of the decimal128 format: sums, differences, products and terminating
-divisions stay exact instead of being rounded to 34 digits, and only a nonterminating division
-is rounded, to at least 34 significant digits (see L01 to L04 in the IEEE 754 decimal levels). The historical invoice
-example above describes a goal; different orders of operations can still give
-different results after nonterminating division.
-
-Untyped XML content, as in every Schematron validation without a schema, is no longer
-converted to `xs:double` when it is used as a number. Arithmetic, `sum()`, `avg()`,
-`min()`, `max()`, comparisons with a decimal or integer, and `xs:numeric` arguments
-such as `round(cbc:PriceAmount, 2)` convert a decimal lexical form (including
-scientific notation up to exponent 400) to `xs:decimal`. `NaN`, `INF`, larger
-exponents and invalid input keep the standard `xs:double` conversion. As with decimal
-literals, dividing untyped input by zero now raises `FOAR0001` instead of returning `INF`.
-
-`number()` returns an `xs:decimal` for a decimal or integer argument and for a string or
-untyped value with a decimal lexical form, and the integer 1 or 0 for a boolean. Invalid
-input still gives `NaN`. XPath 1.0 backwards-compatible mode (`version="1.0"`
-stylesheets) defines its arithmetic and comparisons in terms of `number()`, so it
-calculates in decimal, too. Binary floating-point remains only where a stylesheet asks
-for it explicitly: `xs:double`, `xs:float`, and comparisons with such values.
-Only the associativity example stays disabled in `AccuracyRegressionTest`.
-
-The additional tests exercise XPath with optimization enabled/disabled, runtime
-variables, XQuery, JAXP and the CLI. A test-only SchXslt dependency compiles
-[invoice.sch](src/test/resources/schematron/invoice.sch) into XSLT and validates
-positive and negative VAT midpoint cases. This focused fixture is not a complete
-EN16931/XRechnung ruleset.
-
-## Official EN16931 invoice comparison
-
-The [UBL and CII examples and comparison report](docs/en16931-comparison.md)
-use fictional German companies, 2017 dates, and 19%/7% VAT. Run
-`mvn -Pen16931-comparison -Dmaven.javadoc.skip=true verify` with JDK 25 to compare the unchanged
-EN16931 1.3.16 XSLT under stock Saxon-HE 13.0 and this fork in separate JVMs.
-Both baseline invoices pass both engines; the VAT basis variants above show the
-difference. The same run checks the stock column of the example tables above.
-
-### Release check: only JARs, XML and XSLT
-
-~~~ bash
-mvn -Prelease-check verify
-~~~
-
-This validates every invoice in [cases.xml](src/test/resources/en16931/cases.xml) with the unchanged official
-validator XSLT, running each engine exactly as a user would:
-`java -jar <engine>.jar -s:<invoice> -xsl:EN16931-UBL-validation.xslt -o:<report>`.
-The two engines are Saxon-HE 13.0 as Saxonica distributes it and the standalone Svanton JAR of this build. Both engines also compute the example tables above. A stylesheet run by stock Saxon compares all results with the expected
-ones, writes `target/release-check/report.html`, and fails the build on any mismatch. No Java code of this
-project is involved. To test an already built or downloaded JAR without rebuilding:
-
-~~~ bash
-mvn -Prelease-check antrun:run@release-check -Dsvanton.jar=/absolute/path/to/Saxon-HE-accuracy-13.0.3-BETA-standalone.jar
-~~~
-
-See the [comparison report](docs/en16931-comparison.md#release-check-only-jars-xml-and-xslt) for details
-and a negative control.
-
-## Building Saxon from latest Sources
-
-As the Saxon HE sources do not exist on GitHub, I downloaded the sources and the pom.xml from the [Maven Repository](https://mvnrepository.com/artifact/net.sf.saxon/Saxon-HE) into a Maven directory structure.
-To make the JAR become useable, further artifacts had to be copied from the published SAXON JAR:
-
-* META-INF folder - (but removing all signature information)
-* src/main/resources/net/sf/saxon/data/
-
-I have added a [smoke test case](https://github.com/svanteschubert/Saxon-HE/blob/main/src/test/java/net/sf/saxon/DecimalBasedFloatingPointTest.java) to ease debugging from the IDE. The output XML file will be generated as target/generated-sources/out.xml file.
-[JDK 25](https://adoptium.net/) (enforced by the pom.xml and pinned for [jenv](https://www.jenv.be/) via the '.java-version' file) and [Maven](https://maven.apache.org/download.cgi) are required as build environment. The original [Saxon of Saxonica](http://saxon.sourceforge.net/) 13 requires at least JDK 17.
-Build & smoke test can be executed via command-line by calling: **mvn clean install**
-
-## Updating Saxon Version
-
-There is bash script '[saxon-update.sh](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/saxon-update.sh)', which download the specified Saxon-HE version [from Maven](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/) and rebase our changes on top of it.
-
-1. Two variables of next & current version of Saxon needs to be adopted (see [Maven for latest version](https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/)). In addition, this change of the '[saxon-update.sh](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/saxon-update.sh)' must be first commited on the **accuracy-feature** branch, otherwise the script will not start.
-1. Sometimes there might be merge conflicts if Saxon changed a line we are adopting (the script will stop).
-   In this case the last three lines (change of version in pom.xml and its commit) have to be done manually, after resolving prior the rebase conflicts manually.
-1. Test if the sources build & our test runs without error (there are errors in JavaDoc nevermind).
-1. Tag manually the latest commit to trigger the GitHub automatic release deployment, see chapter GitHub Actions below.</br>
-   **git tag -sm <TAG_MESSAGE> <TAG_LABEL>**</br>
-       e.g. "*git tag -sm v12.4 v12.4*" # using -s to sign the tag & -m is taking the next parameter as message
-
-## Git Branches
-
-1. **accuracy-feature** (our feature branch - our feature on top of the Saxon functionality) - ***we only commit to this branch!***</br>
-   Our feature branch that will be continously updated.
-   Contains the script and everything on top of existing Saxon.
-   Will be rebased on top of the SAXON sources (saxon-upstream).
-1. **saxon-upstream** (automatic generated - don't touch)</br>
-   As Saxon is not available on GitHub we need to create the sources from the Maven source & binary JAR (downloaded, extracted and normalized (dos2unix) via our bash script)
-   Only the Java sources of Saxon (without the pom.xml resulting into continous merge conflicts (e.g. version number changes)).
-   The required parts of the Maven Saxon sources and binaries JAR are being added on top of this branch.
-1. **SAXON-HE-v&lt;VERSION&gt;** (original Saxon sources - ***could be used for other features on top of Saxon***)</br>
-   Branch with original Saxon functionality.
-   Forks the saxon-upstream of Saxon source & binary JARs with adding first the original Saxon pom.xml also downloaded from Maven.
-   With an additional commit overwriting this pom.xml with our feature branch pom.xml to allow the Saxon sources to be able to build.
-1. **SAXON-HE-accuracy-v&lt;VERSION&gt;** (our feature-enriched Saxon sources - ***could be used for maintenance***)</br>
-This branch provides the maintenance branch of our enriched Saxon sources.
-As we are rebasing our feature branch (accuracy-feature) always on top of the saxon-sources (saxon-upstream) all commits will get new hashes and the original branch (and commits) would get lost.
-1. **prototyping** (deprecated (pure historical) - don't touch)</br>
-   Initial work before it was later refactored to be automated by bash script 'saxon-update.sh'.
-1. **basics** (deprecated (pure historical) - don't touch)</br>
-   Branch the inital bash script was being started.
-
-## GiHub Actions
-
-There are two GitHub Actions
-
-1. [Build](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/.github/workflows/maven.yml): Triggered by every push or pull-request on the default branch.
-2. [Deployment](https://github.com/svanteschubert/Saxon-HE-enhanced-accuracy/blob/accuracy-feature/.github/workflows/deployment.yml): Triggered by pushing a tag `v<version>`, where `<version>` must be the version of the pom.xml.
-   It runs `mvn -Prelease-check verify` and creates a **draft** GitHub release with the ZIP, the standalone JAR and
-   the release check report. A version with `-alpha`, `-beta`, `-BETA`, `-rc` or `-SNAPSHOT` is marked as a pre-release.
-   Review the draft on GitHub and publish it yourself. Maven Central is not touched. For instance:
-   1. **git tag -sm <TAG_MESSAGE> <TAG_LABEL>**</br>
-       e.g. "*git tag -sm v13.0.3-BETA v13.0.3-BETA*" # using -s to sign the tag & -m is taking the next parameter as message
-   2. **git push --force --follow-tags --all origin** # pushing with force (as we rebased our feature branch "accuracy-feature") with all tags & all branches to origin (this repo)
-
-## Publishing to Maven Central
-
-Use the project's Maven Wrapper (`./mvnw`, or `mvnw.cmd` on Windows), pinned to
-**Maven 3.9.16**, for the `central-release` profile. Check with `./mvnw --version`.
-The wrapper downloads the pinned distribution on first use and checks its SHA-256 checksum.
-If using an installed `mvn` instead, it must be Maven **3.9.x** (3.9.2 or newer).
-Maven 3.10 writes `maven-metadata-local.xml`
-into the staging directory, and `central-publishing-maven-plugin` 0.11.0 leaves it in the
-uploaded bundle. Central then rejects the artifact's parent directory with
-`Bundle has content that does NOT have a .pom file`, even though the version directory
-contains the correct POM. The release profile checks the Maven version before building;
-ordinary builds can still use Maven 3.10. After switching from Maven 3.10, use a clean
-build to remove its staging metadata.
-
-Maven Central accepts a release such as `13.0.3-BETA` only if every file is signed with GPG.
-The profile `central-release` uses `maven-gpg-plugin` in the `verify` phase to sign the POM,
-main JAR, standalone JAR, sources JAR and Javadoc JAR. To build, test and sign locally:
-
-~~~ bash
-./mvnw -Prelease-check,central-release verify -Dgpg.keyname=YOUR_KEY_FINGERPRINT
-~~~
-
-Use the fingerprint of your existing signing key.
-You can omit `-Dgpg.keyname` if your default GPG key is correct, or if `gpg.keyname` is already
-set in an active profile in `~/.m2/settings.xml`. Detached signatures are written to `target/gpg/`.
-The `verify` command does not upload anything. To upload the signed release:
-
-~~~ bash
-./mvnw -Prelease-check,central-release clean deploy -Dgpg.keyname=YOUR_KEY_FINGERPRINT
-~~~
-
-This builds and tests the release, runs the release check, signs the files and uploads them to the
-[Central Portal](https://central.sonatype.com/publishing/deployments). There the release waits for a manual
-click on *Publish*. A published version can neither be replaced nor deleted.
-
-* Run the command without `-B`, so that GPG can ask for the passphrase of the key.
-  Let `gpg-agent` handle the passphrase.
-* The public key must be on a key server that Central reads, such as
-  [keys.openpgp.org](https://keys.openpgp.org) or [keyserver.ubuntu.com](https://keyserver.ubuntu.com).
-* The upload needs a Central Portal token as server `central` in `~/.m2/settings.xml`.
-* A `-SNAPSHOT` version is uploaded by `mvn deploy` alone and needs no signature.
-
 ## Reports to Saxonica and the QT4 Community Group
 
 * [https://saxonica.plan.io/issues/4823](https://saxonica.plan.io/issues/4823)
 * [https://saxonica.plan.io/issues/5195](https://saxonica.plan.io/issues/5195)
 * [https://saxonica.plan.io/issues/6408](https://saxonica.plan.io/issues/6408), which led to the
   rounding modes of `fn:round` in XPath 4.0 ([qt4cg/qtspecs#1187](https://github.com/qt4cg/qtspecs/issues/1187))
+* [Ten errors found with Svanton](docs/changes-to-saxon.md#errors-reported-to-saxonica) in December 2026
 * [qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935): proposal for opt-in commercial
-  arithmetic in XPath, XQuery and XSLT 4.0
+  arithmetic in XPath, XQuery and XSLT 4.0, which led to the [decimal arithmetic mode](#will-this-become-standard)
 
 ## Acknowledgement
 

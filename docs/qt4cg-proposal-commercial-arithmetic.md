@@ -1,6 +1,7 @@
 # Proposal: opt-in commercial arithmetic for XPath, XQuery and XSLT 4.0
 
-*Posted to the QT4 Community Group as [qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935); the discussion continues there.*
+*Posted to the QT4 Community Group as [qt4cg/qtspecs#2935](https://github.com/qt4cg/qtspecs/issues/2935).
+Closed on 15 December 2026: the decimal arithmetic mode was added to the drafts, the default rounding mode was not. See the [README](../README.md#will-this-become-standard).*
 
 ## Summary
 

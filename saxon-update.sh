@@ -1,14 +1,13 @@
 #!/bin/bash
-@echo on
 # -e causes the shell to exit if any subcommand or pipeline returns a non-zero status
 # -v causes the shell to view each command
 set -e -v
 
 # !!! PLEASE UPDATE BOTH VARIABLES!!!
 # !! -> 1. Version number of the Saxon release to be downloaded/merged with!
-SAXON_NEXT_VERSION="13.0"
-# !! -> 2. Version number of the Saxon release currently used to add feature branch before rebase!
-SAXON_CURRENT_VERSION="12.4"
+SAXON_NEXT_VERSION="13.1"
+# !! -> 2. Version number of the Saxon release currently used, to keep it as branch before the merge!
+SAXON_CURRENT_VERSION="13.0"
 
 
 # Do not change below the line...
@@ -23,8 +22,12 @@ if git show-ref --verify --quiet refs/heads/Saxon-HE-v${SAXON_NEXT_VERSION}; the
     echo ERROR:
     echo Saxon version $SAXON_CURRENT_VERSION was already previously updated as git branch "Saxon-HE-v${SAXON_NEXT_VERSION}" exists!
     echo Please update the SAXON_NEXT_VERSION variable in the ./saxon-update.sh bash script!
-    git checkout main
-    exit
+    exit 1
+fi
+# The script changes branches, therefore every change has to be committed before
+if [ -n "$(git status --porcelain)" ]; then
+    echo ERROR: There are uncommitted changes. Please commit or stash them first!
+    exit 1
 fi
 
 
@@ -34,11 +37,10 @@ fi
 # Updating the GIT branch '${UPSTREAM_BRANCH}' with the latest Saxon release
 git checkout ${UPSTREAM_BRANCH}
 
-# Only create if not existent
+# remove all files so updates that drop files will be recognized (only files known to Git)
+git rm -r -q src/main/java
 mkdir -p ./src/main/java
 cd ./src/main/java
-# remove all files so updates that drop files will be recognized
-rm -rf *
 # get latest sources from https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/
 wget https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/${SAXON_NEXT_VERSION}/Saxon-HE-${SAXON_NEXT_VERSION}-sources.jar
 # extract zip/jar - avoiding any log output by '> /dev/null'
@@ -49,8 +51,8 @@ rm -rf ./META-INF ## contains mostly signed hashes (no need as we are breaking t
 find . -type f | xargs dos2unix -q
 cd ../../..
 git add .
-# The pipe to echo command absorts the error if there is nothing to commit
-git commit -m"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven Source JAR all sources." || echo "No changes to commit on new sources"
+# Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
+git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven Source JAR all sources."
 
 
 
@@ -77,8 +79,8 @@ cd ../java
 rm -rf META-INF
 cd ../../..
 git add .
-# The echo absorts the error if there is nothing to commit
-git commit -am"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven binary JAR all none-class files." || echo "No changes to commit on new binaries"
+# Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
+git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven binary JAR all none-class files."
 # SAXON files represented by this branch should be functionally equal to official Saxon deliverable (without signing) but pom.xml is missing
 
 
@@ -92,34 +94,32 @@ rm -f pom.xml
 mv Saxon-HE-${SAXON_NEXT_VERSION}.pom pom.xml
 dos2unix -q pom.xml
 git add .
-# The echo absorts the error if there is nothing to commit
-git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml." || echo "No changes to commit on pom.xml"
+# Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
+git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml."
 
 ### UPDATE-SAXON-4: FORK SAXON UPSTREAM as RELEASE branch and update pom.xml (original and building one from feature branch on top)
 git checkout ${UPSTREAM_BRANCH}
 git checkout -b Saxon-HE-v${SAXON_NEXT_VERSION}
 git show Saxon-HE-pom.xml-only:pom.xml > pom.xml
 git add .
-git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml." || echo "No changes to commit on pom.xml"
-# Git-branch-copy: Overwriting the incomplete saxon pom.xml with our new pom.xml from the feature branch (to avoid rebase conflicts)
+git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml."
+# Git-branch-copy: Overwriting the incomplete saxon pom.xml with our new pom.xml from the feature branch (to avoid merge conflicts)
 git show ${FEATURE_BRANCH}:pom.xml > pom.xml
 # Adjusting build version according to above SAXON_NEXT_VERSION
 # sed flag -i for in-place editing, substitute line 6 - NOTE: using ' for literal and " for variable
-sed -i 's/<version>'"${SAXON_CURRENT_VERSION}"'<\/version>/<version>'"${SAXON_NEXT_VERSION}"'<\/version>/g' pom.xml
+# (-i with a suffix works with the sed of Linux and of macOS)
+sed -i.bak 's/<version>'"${SAXON_CURRENT_VERSION}"'<\/version>/<version>'"${SAXON_NEXT_VERSION}"'<\/version>/g' pom.xml
+rm pom.xml.bak
 git add .
-# The echo absorts the error if there is nothing to commit
-git commit -am"Saxon ${SAXON_NEXT_VERSION} with our buildable pom.xml." || echo "No changes to commit on pom.xml"
+# Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
+git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} with our buildable pom.xml."
 
 
-### REBASE-FEATURE-BRANCH: Rebase to latest Saxon release!
-## Trying to rebase our changes on top of latest SAXON release
+### MERGE-FEATURE-BRANCH: Merge the latest Saxon release!
+## A merge keeps our published and signed commits, and the release tags stay part of the branch. A rebase would rewrite all of them.
 git checkout ${FEATURE_BRANCH}
-## Add last version branch before rebasing the new SAXON version and by git rebase lossing all existing commits (new hash by rebase)
-git checkout -b Saxon-HE-accuracy-v${SAXON_CURRENT_VERSION}
-## Come back to latest feature branch and
-git checkout ${FEATURE_BRANCH}
-## Put (rebase) these feature changes on top of saxon-upstream branch
-git rebase ${UPSTREAM_BRANCH}
-sed -i 's/<version>'"${SAXON_CURRENT_VERSION}"'<\/version>/<version>'"${SAXON_NEXT_VERSION}"'<\/version>/g' pom.xml
-git add .
-git commit -m"ACCURACY feature: rebased upon Saxon ${SAXON_NEXT_VERSION}!" || echo "No changes to commit after rebase!"
+## Keep the state based on the previous Saxon version as a branch for maintenance
+git branch Saxon-HE-accuracy-v${SAXON_CURRENT_VERSION}
+git merge --no-edit -m"Merge Saxon ${SAXON_NEXT_VERSION} into ${FEATURE_BRANCH}" ${UPSTREAM_BRANCH}
+
+echo Saxon ${SAXON_NEXT_VERSION} is merged. Now adapt the version numbers, see "Updating Saxon Version" in docs/maintaining.md, and run all tests!
