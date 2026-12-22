@@ -7,10 +7,7 @@
 
 package net.sf.saxon.serialize;
 
-import net.sf.saxon.event.EventBuffer;
-import net.sf.saxon.event.ProxyReceiver;
-import net.sf.saxon.event.Receiver;
-import net.sf.saxon.event.ReceiverOption;
+import net.sf.saxon.event.*;
 import net.sf.saxon.lib.SaxonOutputKeys;
 import net.sf.saxon.lib.SerializerFactory;
 import net.sf.saxon.om.*;
@@ -32,9 +29,10 @@ import java.util.Properties;
  *
  */
 
-public class UncommittedSerializer extends ProxyReceiver {
+public class UncommittedSerializer extends ProxyReceiver implements Abortable {
 
     private boolean committed = false;
+    private boolean aborted = false;
     private EventBuffer pending = null;
     private final Result finalResult;
     private final SerializationProperties properties;
@@ -65,7 +63,7 @@ public class UncommittedSerializer extends ProxyReceiver {
     @Override
     public void close() throws XPathException {
         // empty output: must send a beginDocument()/endDocument() pair to the content handler
-        if (!committed) {
+        if (!committed && !aborted) {
             switchToMethod("xml");
         }
         getNextReceiver().close();
@@ -180,12 +178,16 @@ public class UncommittedSerializer extends ProxyReceiver {
      */
 
     private void switchToMethod(String method) throws XPathException {
+        if (aborted) {
+            return;
+        }
         Properties newProperties = new Properties(properties.getProperties());
         newProperties.setProperty(OutputKeys.METHOD, method);
         SerializerFactory sf = getConfiguration().getSerializerFactory();
         SerializationProperties newParams = new SerializationProperties(newProperties, properties.getCharacterMapIndex());
         newParams.setValidationFactory(properties.getValidationFactory());
         Receiver target = sf.getReceiver(finalResult, newParams, getPipelineConfiguration());
+        target = ProxyReceiverWithExpandedStreamResult.eliminate(target);
         committed = true;
         target.open();
         if (pending != null) {
@@ -218,5 +220,9 @@ public class UncommittedSerializer extends ProxyReceiver {
         }
     }
 
+    @Override
+    public void abort() {
+        aborted = true;
+    }
 }
 

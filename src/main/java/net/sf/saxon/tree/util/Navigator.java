@@ -1321,7 +1321,7 @@ public final class Navigator {
 
     public static class ChildrenAsIterable implements Iterable<NodeInfo> {
         private final NodeInfo parent;
-        private NodePredicate filter = null;
+        private NodePredicate filter = AnyXNodeType.getInstance();
 
         public ChildrenAsIterable(NodeInfo parent) {
             this.parent = parent;

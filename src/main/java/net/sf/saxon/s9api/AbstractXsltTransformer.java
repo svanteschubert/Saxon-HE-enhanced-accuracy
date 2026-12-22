@@ -341,7 +341,7 @@ public abstract class AbstractXsltTransformer {
      * @since 13
      */
 
-    public Consumer<Message> getMessageHandler(Consumer<Message> messageHandler) {
+    public Consumer<Message> getMessageHandler() {
         return controller.getMessageHandler();
     }
 

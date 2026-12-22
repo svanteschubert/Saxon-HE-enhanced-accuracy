@@ -16,6 +16,7 @@ import net.sf.saxon.om.Sequence;
 import net.sf.saxon.regex.RegularExpression;
 import net.sf.saxon.str.EmptyUnicodeString;
 import net.sf.saxon.str.UnicodeString;
+import net.sf.saxon.trans.UncheckedXPathException;
 import net.sf.saxon.trans.XPathException;
 import net.sf.saxon.type.BuiltInAtomicType;
 import net.sf.saxon.value.SequenceExtent;
@@ -127,7 +128,7 @@ public class Replace extends RegexFunction  {
                         return resultItem.getUnicodeStringValue();
                     }
                 } catch (XPathException e) {
-                    throw new AssertionError(e);
+                    throw new UncheckedXPathException(e);
                 }
             };
 

@@ -316,5 +316,26 @@ public class PipelineConfiguration {
         return context;
     }
 
+
+    /**
+     * Abort all reachable receivers in the pipeline that are marked as
+     * {@link Abortable}
+     * @param receiver the first receiver in the chain. If this receiver
+     *                 or any downstream receivers are marked as abortable,
+     *                 their {@link Abortable#abort()} method is called.
+     */
+    public void abort(Receiver receiver) {
+        while (true) {
+            if (receiver instanceof Abortable abortable) {
+                abortable.abort();
+            }
+            if (receiver instanceof ProxyReceiver proxy) {
+                receiver = proxy.getNextReceiver();
+            } else {
+                break;
+            }
+        }
+    }
+
 }
 

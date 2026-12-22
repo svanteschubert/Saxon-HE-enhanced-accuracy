@@ -14,6 +14,7 @@ import net.sf.saxon.serialize.charcode.UTF8CharacterSet;
 import net.sf.saxon.str.UnicodeWriter;
 import net.sf.saxon.str.UnicodeWriterToWriter;
 import net.sf.saxon.trans.SaxonErrorCode;
+import net.sf.saxon.trans.UncheckedXPathException;
 import net.sf.saxon.trans.XPathException;
 
 import javax.xml.transform.OutputKeys;
@@ -29,24 +30,21 @@ import java.util.Properties;
  * An ExpandedStreamResult is similar to a StreamResult, and is created from a StreamResult. It contains
  * methods to construct a Writer from an OutputStream, and an OutputStream from a File or URI, and
  * (unlike StreamResult) its getWriter() and getOutputStream() methods can therefore be used whether
- * or not the writer and outputstream were explicitly set.
+ * or not the writer and outputStream were explicitly set.
  */
-public class ExpandedStreamResult {
+public class ExpandedStreamResult extends StreamResult {
 
     private final Configuration config;
-    private Properties outputProperties;
-    private final String systemId;
-    private Writer writer;
-    private OutputStream outputStream;
+    private final Properties outputProperties;
     private CharacterSet characterSet;
     private String encoding;
     private boolean mustCloseAfterUse = false;
 
     public ExpandedStreamResult(Configuration config, StreamResult result, Properties outputProperties) throws XPathException {
         this.config = config;
-        this.systemId = result.getSystemId();
-        this.writer = result.getWriter();
-        this.outputStream = result.getOutputStream();
+        setSystemId(result.getSystemId());
+        setWriter(result.getWriter());
+        setOutputStream(result.getOutputStream());
         this.outputProperties = outputProperties;
         this.encoding = outputProperties.getProperty(OutputKeys.ENCODING);
         if (encoding == null) {
@@ -81,11 +79,11 @@ public class ExpandedStreamResult {
      */
 
     public UnicodeWriter obtainUnicodeWriter() throws XPathException {
-        if (writer != null) {
-            if (writer instanceof UnicodeWriter uw) {
+        if (getWriter() != null) {
+            if (getWriter() instanceof UnicodeWriter uw) {
                 return uw;
             }
-            return new UnicodeWriterToWriter(writer);
+            return new UnicodeWriterToWriter(getWriter());
         } else {
             OutputStream os = obtainOutputStream();
             return makeUnicodeWriterFromOutputStream(os);
@@ -93,10 +91,10 @@ public class ExpandedStreamResult {
     }
 
     protected OutputStream obtainOutputStream() throws XPathException {
-        if (outputStream != null) {
-            return outputStream;
+        if (getOutputStream() != null) {
+            return getOutputStream();
         }
-        String uriString = systemId;
+        String uriString = getSystemId();
         if (uriString == null) {
             throw new XPathException("Result has no system ID, writer, or output stream defined");
         }
@@ -104,12 +102,12 @@ public class ExpandedStreamResult {
         try {
             File file = makeWritableOutputFile(uriString);
             mustCloseAfterUse = true;
-            outputStream = new FileOutputStream(file);
+            setOutputStream(new FileOutputStream(file));
         } catch (FileNotFoundException | URISyntaxException | IllegalArgumentException fnf) {
             throw new XPathException(fnf);
         }
 
-        return outputStream;
+        return getOutputStream();
     }
 
     /**
@@ -173,8 +171,8 @@ public class ExpandedStreamResult {
      * @throws net.sf.saxon.trans.XPathException if an error occurs
      */
 
-    public void setWriter(Writer writer) throws XPathException {
-        this.writer = writer;
+    public void setWriter(Writer writer) {
+        super.setWriter(writer);
 
         // If the writer uses a known encoding, change the encoding in the XML declaration
         // to match. Any encoding actually specified in xsl:output is ignored, because encoding
@@ -183,18 +181,12 @@ public class ExpandedStreamResult {
         if (writer instanceof OutputStreamWriter && outputProperties != null) {
             String enc = ((OutputStreamWriter) writer).getEncoding();
             outputProperties.setProperty(OutputKeys.ENCODING, enc);
-            characterSet = config.getCharacterSetFactory().getCharacterSet(outputProperties);
+            try {
+                characterSet = config.getCharacterSetFactory().getCharacterSet(outputProperties);
+            } catch (XPathException ex) {
+                throw new UncheckedXPathException(ex);
+            }
         }
-    }
-
-    /**
-     * Get the output writer
-     *
-     * @return the Writer being used as an output destination, if any
-     */
-
-    public Writer getWriter() {
-        return writer;
     }
 
     /**
@@ -207,7 +199,7 @@ public class ExpandedStreamResult {
      */
 
     private Writer makeWriterFromOutputStream(OutputStream stream) throws XPathException {
-        outputStream = stream;
+        setOutputStream(stream);
 
         // If the user supplied an OutputStream, but the Emitter is written to
         // use a Writer (this is the most common case), then we create a Writer
@@ -222,11 +214,11 @@ public class ExpandedStreamResult {
                 javaEncoding = Charset.forName(encoding);
             }
             if (encoding.equalsIgnoreCase("UTF8")) {
-                writer = new UTF8Writer(outputStream);
+                setWriter(new UTF8Writer(getOutputStream()));
             } else {
-                writer = new BufferedWriter(new OutputStreamWriter(outputStream, javaEncoding));
+                setWriter(new BufferedWriter(new OutputStreamWriter(getOutputStream(), javaEncoding)));
             }
-            return writer;
+            return getWriter();
         } catch (Exception err) {
             if (encoding.equalsIgnoreCase("UTF8")) {
                 throw new XPathException("Failed to create a UTF8 output writer");
@@ -245,10 +237,10 @@ public class ExpandedStreamResult {
      */
 
     private UnicodeWriter makeUnicodeWriterFromOutputStream(OutputStream stream) throws XPathException {
-        outputStream = stream;
+        setOutputStream(stream);
         try {
             if (encoding.equalsIgnoreCase("UTF8")) {
-                return new UTF8Writer(outputStream);
+                return new UTF8Writer(getOutputStream());
             } else {
                 Writer writer = makeWriterFromOutputStream(stream);
                 return new UnicodeWriterToWriter(writer);
@@ -259,16 +251,6 @@ public class ExpandedStreamResult {
             }
             throw new XPathException("Encoding " + encoding + " is not supported", "SESU0007");
         }
-    }
-
-    /**
-     * Get the output stream
-     *
-     * @return the OutputStream being used as an output destination, if any
-     */
-
-    public OutputStream getOutputStream() {
-        return outputStream;
     }
 
     /**

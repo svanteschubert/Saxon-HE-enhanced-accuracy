@@ -18,11 +18,11 @@ import net.sf.saxon.transpile.CSharpReplaceBody;
 public final class Version {
     // For a release, these values are set automatically by the build script
     private static final int MAJOR_VERSION = 13;
-    private static final int MINOR_VERSION = 0;
+    private static final int MINOR_VERSION = 1;
     private static final int PATCH_VERSION = 0;
-    private static final int BUILD = 0xebc3d36;
+    private static final int BUILD = 0xf35b504;
     private static final String MAJOR_RELEASE_DATE = "2026-05-28";
-    private static final String MINOR_RELEASE_DATE = "2026-05-28";
+    private static final String MINOR_RELEASE_DATE = "2026-10-14";
 
     private Version() {
         // class is never instantiated

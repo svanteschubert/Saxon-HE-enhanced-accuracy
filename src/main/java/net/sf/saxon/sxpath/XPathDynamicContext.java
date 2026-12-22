@@ -21,6 +21,7 @@ import net.sf.saxon.trans.SaxonErrorCode;
 import net.sf.saxon.trans.XPathException;
 import net.sf.saxon.tree.iter.ManualIterator;
 import net.sf.saxon.type.ItemType;
+import net.sf.saxon.type.Type;
 import net.sf.saxon.type.TypeHierarchy;
 import net.sf.saxon.value.SequenceType;
 
@@ -70,13 +71,13 @@ public class XPathDynamicContext {
         }
         ManualIterator iter = new ManualIterator(item);
         contextObject.setCurrentIterator(iter);
-        if (item instanceof NodeInfo && ((NodeInfo)item).getSystemId() != null) {
+        if (item instanceof NodeInfo node && node.getNodeKind() == Type.DOCUMENT && node.getSystemId() != null) {
             Controller controller = contextObject.getController();
             if (controller != null) {
                 DocumentPool pool = controller.getDocumentPool();
-                DocumentKey key = new DocumentKey(((NodeInfo) item).getSystemId());
+                DocumentKey key = new DocumentKey(node.getSystemId());
                 if (pool.find(key) == null) {
-                    pool.add(((NodeInfo) item).getTreeInfo(), key);
+                    pool.add(node.getTreeInfo(), key);
                 }
             }
         }

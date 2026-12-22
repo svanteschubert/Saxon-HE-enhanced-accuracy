@@ -821,8 +821,6 @@ public final class XSLTemplate extends StyleElement implements StylesheetCompone
             body = body.copy(new RebindingMap());
         }
 
-
-        boolean first = true;
         for (TemplateRule rule : compiledTemplateRules) {
             ItemType contextItemType;
             ContextItemStaticInfo cisi;
@@ -836,24 +834,16 @@ public final class XSLTemplate extends StyleElement implements StylesheetCompone
             Expression refinedBody = body.copy(new RebindingMap());
             refinedBody = refineTemplateBody(refinedBody, cisi);
 
-            if (first) {
-                //rule.setMatchPattern(match);
-                rule.setBody(refinedBody);
-                if (compilation.getCompilerInfo().getCodeInjector() != null) {
-                    compilation.getCompilerInfo().getCodeInjector().process(rule);
-                    refinedBody = rule.getBody();
-                }
-                first = false;
-            } else {
-                if (rule.getBody() == null) {
-                    refinedBody = body.copy(new RebindingMap());
-                    if (refinedBody instanceof ComponentTracer) {
-                        ((ComponentTracer) refinedBody).setProperty("match", rule.getMatchPattern());
-                    }
-                } else {
-                    refinedBody = rule.getBody();
-                }
+            rule.setBody(refinedBody);
+            if (compilation.getCompilerInfo().getCodeInjector() != null) {
+                compilation.getCompilerInfo().getCodeInjector().process(rule);
+                refinedBody = rule.getBody();
             }
+
+            if (refinedBody instanceof ComponentTracer) {
+                ((ComponentTracer) refinedBody).setProperty("match", rule.getMatchPattern());
+            }
+
             setCompiledTemplateRuleProperties(rule, refinedBody);
         }
     }

@@ -16,6 +16,7 @@ import net.sf.saxon.om.NamespaceUri;
 import net.sf.saxon.query.QueryResult;
 import net.sf.saxon.serialize.CharacterMap;
 import net.sf.saxon.serialize.CharacterMapIndex;
+import net.sf.saxon.serialize.ExpandedStreamResult;
 import net.sf.saxon.serialize.SerializationProperties;
 import net.sf.saxon.trans.XPathException;
 import net.sf.saxon.transpile.CSharp;
@@ -75,6 +76,13 @@ public class Serializer extends AbstractDestination {
     private final StreamResult result = new StreamResult();
     private CharacterMapIndex characterMapIndex = null;
     private boolean mustClose = false;
+
+    // expandedResult is used when the primary result of a transformation is reused by an xsl:result-document with
+    // no href (or a blank href). The xsl:result-document call invokes PrincipalOutputGatekeeper to construct a
+    // new receiver pipeline, and this reuses the ExpandedStreamResult that was created for use by the primary
+    // result.
+
+    private ExpandedStreamResult previousResult = null;
 
     // Index of permitted property names
 
@@ -644,6 +652,7 @@ public class Serializer extends AbstractDestination {
         result.setSystemId((String) null);
         result.setWriter(writer);
         mustClose = false;
+        previousResult = null;
     }
 
     /**
@@ -659,6 +668,7 @@ public class Serializer extends AbstractDestination {
         result.setSystemId((String) null);
         result.setOutputStream(stream);
         mustClose = false;
+        previousResult = null;
     }
 
     /**
@@ -677,6 +687,7 @@ public class Serializer extends AbstractDestination {
         result.setSystemId(file);
         setDestinationBaseURI(file.toURI());
         mustClose = true;
+        previousResult = null;
     }
 
     /**
@@ -942,7 +953,22 @@ public class Serializer extends AbstractDestination {
         try {
             SerializerFactory sf = pipe.getConfiguration().getSerializerFactory();
             SerializationProperties mergedParams = getSerializationProperties().combineWith(params);
-            Receiver target = sf.getReceiver(result, mergedParams, pipe);
+
+            // If expandedResult is non-null, it represents the principal output destination of
+            // a stylesheet, which we are now wanting to re-use for a secondary output constructed
+            // using xsl:result-document with no href.
+
+            Receiver target = sf.getReceiver(previousResult == null ? result : previousResult,
+                                             mergedParams, pipe);
+
+            // If the SerializerFactory returns a ProxyReceiverWithExpandedStreamResult, this gives
+            // us access to the ExpandedResult, which we retain so that we can reuse it if needed.
+
+            if (target instanceof ProxyReceiverWithExpandedStreamResult proxy) {
+                previousResult = proxy.expandedResult;
+                target = proxy.getNextReceiver();
+            }
+
             if (helper.getListeners() != null) {
                 if (target instanceof SequenceNormalizer) {
                     ((SequenceNormalizer)target).onClose(helper.getListeners());
@@ -1019,6 +1045,13 @@ public class Serializer extends AbstractDestination {
      */
 
     protected Result getResult() {
+        return result;
+    }
+
+    protected Result getPreviousResult() {
+        if (previousResult != null) {
+            return previousResult;
+        }
         return result;
     }
 
