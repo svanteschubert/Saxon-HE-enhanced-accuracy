@@ -50,7 +50,8 @@ rm -rf ./META-INF ## contains mostly signed hashes (no need as we are breaking t
 # Source Code Normalization: Trying to avoid the common Windows/Linux whitespace problems
 find . -type f | xargs dos2unix -q
 cd ../../..
-git add .
+# Never add everything: on this branch, Git does not ignore untracked files such as the .DS_Store of macOS
+git add -A src/main/java ':!*.DS_Store'
 # Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
 git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven Source JAR all sources."
 
@@ -74,11 +75,11 @@ find . -iname *.class | xargs rm -rf
 find . -type f \( -iname \*.dtd -o -iname \*.ent -o -iname \*.mod -o -iname \*.scm -o -iname \*.xml -o -iname \*.xsd -o -iname \*.xsl \) | xargs dos2unix -q
 # Removing Saxon's MANIFEST file including the signature (hashes) of signed JAVA files, as we are going to alter some anyway to improve accuracy
 find . -type f \( -iname \*.mf -o -iname \*.sf -o -iname \*.rsa \) | xargs rm -rf
-git add .
+git add -A . ':!*.DS_Store'
 cd ../java
 rm -rf META-INF
 cd ../../..
-git add .
+git add -A src/main ':!*.DS_Store'
 # Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
 git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION}: Overtaking from the Maven binary JAR all none-class files."
 # SAXON files represented by this branch should be functionally equal to official Saxon deliverable (without signing) but pom.xml is missing
@@ -93,7 +94,7 @@ wget https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/${SAXON_NEXT_VERSION}/
 rm -f pom.xml
 mv Saxon-HE-${SAXON_NEXT_VERSION}.pom pom.xml
 dos2unix -q pom.xml
-git add .
+git add pom.xml
 # Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
 git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml."
 
@@ -101,7 +102,7 @@ git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} original 
 git checkout ${UPSTREAM_BRANCH}
 git checkout -b Saxon-HE-v${SAXON_NEXT_VERSION}
 git show Saxon-HE-pom.xml-only:pom.xml > pom.xml
-git add .
+git add pom.xml
 git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} original pom.xml: Overtaking from Maven repository the pom.xml."
 # Git-branch-copy: Overwriting the incomplete saxon pom.xml with our new pom.xml from the feature branch (to avoid merge conflicts)
 git show ${FEATURE_BRANCH}:pom.xml > pom.xml
@@ -110,7 +111,7 @@ git show ${FEATURE_BRANCH}:pom.xml > pom.xml
 # (-i with a suffix works with the sed of Linux and of macOS)
 sed -i.bak 's/<version>'"${SAXON_CURRENT_VERSION}"'<\/version>/<version>'"${SAXON_NEXT_VERSION}"'<\/version>/g' pom.xml
 rm pom.xml.bak
-git add .
+git add pom.xml
 # Only if there is something to commit. If the commit fails, e.g. its signature, the script stops
 git diff --cached --quiet || git commit -m"Saxon ${SAXON_NEXT_VERSION} with our buildable pom.xml."
 
